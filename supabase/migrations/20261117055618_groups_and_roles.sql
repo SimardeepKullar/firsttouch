@@ -34,3 +34,26 @@ alter table group_members enable row level security;
 -- Supabase gives new tables broad default grants. Take them all away; the
 -- policies and grants these tables need are added further down.
 revoke all on groups, group_members from anon, authenticated;
+
+-- =============================================================================
+-- 2. Copy the existing data into one group
+-- =============================================================================
+
+-- The Dev flag. Set by hand in the Supabase dashboard; it makes someone admin in
+-- every group.
+alter table profiles add column is_dev boolean not null default false;
+
+-- Dev already has people and seasons; they all go into one group. On a fresh
+-- local database there is nothing yet, so no group is made (the seed makes one).
+-- The group's creator is the earliest-created admin.
+with new_group as (
+  insert into groups (name, created_by)
+  select 'Brampton Weekend Football',
+         (select id from profiles where role = 'admin' order by created_at limit 1)
+  where exists (select 1 from profiles) or exists (select 1 from seasons)
+  returning id
+)
+insert into group_members (group_id, player_id, role, plays, stars, position, active, created_at)
+select g.id, p.id, p.role, p.plays, p.stars, p.position, p.active, p.created_at
+from new_group g
+cross join profiles p;
