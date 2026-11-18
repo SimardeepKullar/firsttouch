@@ -21,8 +21,10 @@ select tests.create_user('00000000-0000-0000-0000-0000000000b4', 'leaver@test.lo
 update profiles set plays = false where id = '00000000-0000-0000-0000-0000000000b3';
 update profiles set stars = 4     where id = '00000000-0000-0000-0000-0000000000b2';
 
-insert into seasons (id, name, type, default_location, default_start_time)
-values ('00000000-0000-0000-0000-0000000000c1', 'Test season', 'indoor', 'Test field', '07:00');
+insert into groups (id, name) values ('00000000-0000-0000-0000-0000000000aa', 'Test group');
+
+insert into seasons (id, group_id, name, type, default_location, default_start_time)
+values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000aa', 'Test season', 'indoor', 'Test field', '07:00');
 
 insert into runs (id, season_id, run_date, start_time, location, status) values
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1', '2030-06-01', '07:00', 'Test field', 'open'),      -- open, before lock
