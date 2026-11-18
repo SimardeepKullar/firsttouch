@@ -9,11 +9,13 @@ select tests.create_user('00000000-0000-0000-0000-0000000000d1', 'admin@test.loc
 select tests.create_user('00000000-0000-0000-0000-0000000000d2', 'player@test.local', '{"full_name":"Player"}');
 update profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000d1';
 
-insert into seasons (id, name, type, starts_on, ends_on, default_location, default_start_time) values
-  ('00000000-0000-0000-0000-0000000000a1', 'Season A', 'indoor', '2035-02-16', '2035-03-04', 'A field', '06:30'),
-  ('00000000-0000-0000-0000-0000000000b1', 'Season B', 'indoor', '2035-09-01', '2035-09-30', 'B field', '07:15'),
-  ('00000000-0000-0000-0000-0000000000c1', 'No dates', 'indoor', null, null, 'C field', '07:00'),
-  ('00000000-0000-0000-0000-0000000000e1', 'Other season', 'outdoor', '2035-01-01', '2035-01-31', 'Other field', '07:00');
+insert into groups (id, name) values ('00000000-0000-0000-0000-0000000000aa', 'Test group');
+
+insert into seasons (id, group_id, name, type, starts_on, ends_on, default_location, default_start_time) values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000aa', 'Season A', 'indoor', '2035-02-16', '2035-03-04', 'A field', '06:30'),
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-0000000000aa', 'Season B', 'indoor', '2035-09-01', '2035-09-30', 'B field', '07:15'),
+  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000aa', 'No dates', 'indoor', null, null, 'C field', '07:00'),
+  ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000aa', 'Other season', 'outdoor', '2035-01-01', '2035-01-31', 'Other field', '07:00');
 
 -- Holiday rows already there before generating:
 insert into holidays (holiday_date, name, active) values

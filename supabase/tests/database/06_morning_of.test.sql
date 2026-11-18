@@ -16,8 +16,11 @@ select tests.create_user('00000000-0000-0000-0000-0000000000c3', 'm3@test.local'
 select tests.create_user('00000000-0000-0000-0000-0000000000c4', 'm4@test.local', '{"full_name":"M Four"}');
 select tests.create_user('00000000-0000-0000-0000-0000000000c5', 'm5@test.local', '{"full_name":"M Five"}');
 
-insert into seasons (id, name, type, default_location, default_start_time)
-values ('00000000-0000-0000-0000-0000000000f1', 'Morning season', 'indoor', 'Test field', '06:30');
+insert into groups (id, name) values ('00000000-0000-0000-0000-0000000000aa', 'Test group');
+
+insert into seasons (id, group_id, name, type, default_location, default_start_time)
+values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000aa', 'Morning season', 'indoor', 'Test field', '06:30');
+
 insert into runs (id, season_id, run_date, start_time, location)
 values ('00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000000f1', '2027-07-10', '06:30', 'x');
 

@@ -12,8 +12,10 @@ delete from runs;
 
 select tests.create_user('00000000-0000-0000-0000-0000000000b1', 'lock@test.local', '{"full_name":"Lock Player"}');
 
-insert into seasons (id, name, type, default_location, default_start_time)
-values ('00000000-0000-0000-0000-0000000000f1', 'Lock season', 'indoor', 'Test field', '06:30');
+insert into groups (id, name) values ('00000000-0000-0000-0000-0000000000aa', 'Test group');
+
+insert into seasons (id, group_id, name, type, default_location, default_start_time)
+values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000aa', 'Lock season', 'indoor', 'Test field', '06:30');
 
 -- Runs at 6:30 AM on ordinary days and on both clock-change weekends of 2027.
 -- Clocks go forward Sun 2027-03-14 and back Sun 2027-11-07 (America/Toronto).
