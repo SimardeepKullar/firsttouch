@@ -57,3 +57,13 @@ insert into group_members (group_id, player_id, role, plays, stars, position, ac
 select g.id, p.id, p.role, p.plays, p.stars, p.position, p.active, p.created_at
 from new_group g
 cross join profiles p;
+
+-- Every season belongs to a group. Add the column (empty allowed for now), put
+-- the existing seasons in the group made above, then forbid empty.
+alter table seasons add column group_id uuid references groups on delete cascade;
+
+update seasons set group_id = (select id from groups order by created_at limit 1);
+
+alter table seasons alter column group_id set not null;
+
+create index seasons_group_id_idx on seasons (group_id);

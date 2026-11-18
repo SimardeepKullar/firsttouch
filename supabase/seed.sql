@@ -5,10 +5,13 @@
 create temporary table seed_ctx on commit drop as
   select (now() at time zone 'America/Toronto')::date as today;
 
+-- The group. Everyone below belongs to it; the members are added once the users exist.
+insert into groups (name) values ('Brampton Weekend Football');
+
 -- Seasons. Dates are relative to today (not the real season dates): the indoor
 -- season started 8 weeks ago and ends in 20 weeks; outdoor follows it.
-insert into seasons (name, type, starts_on, ends_on, default_location, default_start_time, is_current)
-select v.name, v.type::season_type, v.starts_on, v.ends_on, v.loc, v.t::time, v.cur
+insert into seasons (group_id, name, type, starts_on, ends_on, default_location, default_start_time, is_current)
+select (select id from groups), v.name, v.type::season_type, v.starts_on, v.ends_on, v.loc, v.t::time, v.cur
 from seed_ctx c, lateral (values
   ('Indoor 2026-27', 'indoor',  c.today - 56,  c.today + 140,
    '7855 Finch Ave W, Brampton, ON L6T 0B2', '06:30', true),
