@@ -93,6 +93,17 @@ update profiles p
   from seed_users s
  where p.email = s.email;
 
+-- Everyone is a member of the group, with their role, plays, stars and position
+-- there. John, Sim and Coach are its admins; John created it.
+insert into group_members (group_id, player_id, role, plays, stars, position)
+select (select id from groups), p.id,
+       case when s.is_admin then 'admin'::user_role else 'player'::user_role end,
+       s.plays, s.stars, s.position
+  from seed_users s
+  join profiles p on p.email = s.email;
+
+update groups set created_by = (select id from profiles where email = 'john@example.com');
+
 -- =============================================================================
 -- Runs, RSVPs, passes and teams
 -- =============================================================================
