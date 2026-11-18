@@ -67,3 +67,38 @@ update seasons set group_id = (select id from groups order by created_at limit 1
 alter table seasons alter column group_id set not null;
 
 create index seasons_group_id_idx on seasons (group_id);
+
+-- =============================================================================
+-- 3. Helper functions: is_dev, is_group_admin, is_group_member
+-- =============================================================================
+-- Security definer so they can read group_members, which players can't read
+-- directly. That also stops a policy on group_members that calls them from
+-- looping back into itself. is_admin() is rewritten later, with the policies.
+
+create function is_dev() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from profiles where id = auth.uid() and is_dev);
+$$;
+
+-- An active admin of the group, or a Dev.
+create function is_group_admin(gid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_dev() or exists (
+    select 1 from group_members
+    where group_id = gid and player_id = auth.uid() and role = 'admin' and active
+  );
+$$;
+
+-- An active member of the group (admins included), or a Dev.
+create function is_group_member(gid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_dev() or exists (
+    select 1 from group_members
+    where group_id = gid and player_id = auth.uid() and active
+  );
+$$;
+
+revoke all on function is_dev(), is_group_admin(uuid), is_group_member(uuid)
+  from public, anon, authenticated;
+grant execute on function is_dev(), is_group_admin(uuid), is_group_member(uuid)
+  to authenticated;
