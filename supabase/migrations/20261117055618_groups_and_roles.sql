@@ -551,3 +551,36 @@ revoke all on function make_admin(uuid, uuid), remove_admin(uuid, uuid), transfe
   from public, anon, authenticated;
 grant execute on function make_admin(uuid, uuid), remove_admin(uuid, uuid), transfer_admin(uuid, uuid)
   to authenticated;
+
+-- delete_my_account: the only admin of a group that still has other active members
+-- must hand over first, or the group would be left with nobody to run it.
+-- (Resolves disagreement S13.) Grants are kept by create or replace.
+create or replace function delete_my_account() returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  group_name text;
+begin
+  if auth.uid() is null then
+    raise exception 'not signed in' using errcode = '42501';
+  end if;
+
+  select g.name into group_name
+  from groups g
+  join group_members me
+    on me.group_id = g.id and me.player_id = auth.uid()
+   and me.role = 'admin' and me.active
+  where not exists (select 1 from group_members a
+                    where a.group_id = g.id and a.player_id <> auth.uid()
+                      and a.role = 'admin' and a.active)
+    and exists (select 1 from group_members o
+                where o.group_id = g.id and o.player_id <> auth.uid() and o.active)
+  order by g.name
+  limit 1;
+
+  if found then
+    raise exception 'Transfer admin first: you''re the only admin of %.', group_name;
+  end if;
+
+  delete from auth.users where id = auth.uid();
+end;
+$$;
