@@ -381,3 +381,15 @@ begin
   end if;
 end;
 $$;
+
+-- profiles: a group's admins read the profiles of its members (a Dev reads all).
+-- Nobody edits profiles directly: names change through update_my_name().
+drop policy profiles_admin_all on profiles;
+create policy profiles_admin_read on profiles
+  for select to authenticated
+  using (is_admin_of_player(id));
+revoke update on profiles from authenticated;
+
+-- The old column guard goes; a guard on group_members replaces it (Phase 4).
+drop trigger profiles_guard_columns on profiles;
+drop function guard_profile_columns();

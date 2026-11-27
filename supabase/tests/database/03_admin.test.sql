@@ -5,7 +5,7 @@
 --   e2 Player Two  player, 5 stars, has not paid
 --   e3 Player Three player
 begin;
-select plan(27);
+select plan(26);
 
 -- ---------------------------------------------------------------------------
 -- Set-up, as the database owner
@@ -71,10 +71,6 @@ select is(
     '00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e3')),
   3,
   'admin can read profiles'
-);
-select isnt_empty(
-  $$update profiles set stars = 2, position = 'defend' where id = '00000000-0000-0000-0000-0000000000e2' returning id$$,
-  'admin can update a player''s stars and position'
 );
 
 -- ---------------------------------------------------------------------------
