@@ -393,3 +393,15 @@ revoke update on profiles from authenticated;
 -- The old column guard goes; a guard on group_members replaces it (Phase 4).
 drop trigger profiles_guard_columns on profiles;
 drop function guard_profile_columns();
+
+-- =============================================================================
+-- 5. Drop the old per-person columns from profiles (they live on group_members now)
+-- =============================================================================
+-- Last on purpose: every view, policy and function above has been re-pointed, so
+-- nothing depends on these columns any more.
+alter table profiles
+  drop column role,
+  drop column plays,
+  drop column stars,
+  drop column position,
+  drop column active;
