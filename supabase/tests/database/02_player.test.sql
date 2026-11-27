@@ -23,6 +23,12 @@ update profiles set stars = 4     where id = '00000000-0000-0000-0000-0000000000
 
 insert into groups (id, name) values ('00000000-0000-0000-0000-0000000000aa', 'Test group');
 
+insert into group_members (group_id, player_id, plays, stars) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b1', true,  3),
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b2', true,  4),
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b3', false, 3),
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b4', true,  3);
+
 insert into seasons (id, group_id, name, type, default_location, default_start_time)
 values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000aa', 'Test season', 'indoor', 'Test field', '07:00');
 

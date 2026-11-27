@@ -65,6 +65,10 @@ insert into runs (id, season_id, run_date, start_time, location) values
 
 select tests.create_user('00000000-0000-0000-0000-0000000000b2', 'lock2@test.local', '{"full_name":"Lock Player Two"}');
 
+insert into group_members (group_id, player_id) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b1'),
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b2');
+
 select tests.act_as('00000000-0000-0000-0000-0000000000b1');
 select lives_ok(
   $$insert into rsvps (run_id, player_id, going) values ('00000000-0000-0000-0000-0000000002a1', '00000000-0000-0000-0000-0000000000b1', true)$$,

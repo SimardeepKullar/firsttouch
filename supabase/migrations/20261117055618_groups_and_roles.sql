@@ -195,3 +195,75 @@ drop policy push_subscriptions_admin_read on push_subscriptions;
 create policy push_subscriptions_admin_read on push_subscriptions
   for select to authenticated
   using (is_admin_of_player(player_id));
+
+-- RSVPs: Plays is read from the run's group (run -> season -> group).
+-- Drop the policies first: they call my_plays(), which can't be dropped while they do.
+drop policy rsvps_insert_own on rsvps;
+drop policy rsvps_update_own on rsvps;
+drop policy rsvps_admin_all on rsvps;
+drop function my_plays();
+
+-- Does this player play in the group that owns this run? Security definer
+-- because policies can't read group_members themselves.
+create function player_plays_in_run(rid uuid, pid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1
+    from runs r
+    join seasons s on s.id = r.season_id
+    join group_members gm on gm.group_id = s.group_id
+    where r.id = rid and gm.player_id = pid and gm.active and gm.plays
+  );
+$$;
+
+-- Does the caller play in this run's group?
+create function my_plays(rid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select player_plays_in_run(rid, auth.uid());
+$$;
+
+revoke all on function player_plays_in_run(uuid, uuid), my_plays(uuid)
+  from public, anon, authenticated;
+grant execute on function player_plays_in_run(uuid, uuid), my_plays(uuid)
+  to authenticated;
+
+-- A player writes only their own row, while the run is open and before the lock
+-- time, and only if they play in the run's group.
+create policy rsvps_insert_own on rsvps
+  for insert to authenticated
+  with check (
+    player_id = auth.uid()
+    and my_plays(run_id)
+    and exists (select 1 from runs r
+                where r.id = rsvps.run_id
+                  and r.status = 'open'
+                  and now() < run_lock_at(r))
+  );
+create policy rsvps_update_own on rsvps
+  for update to authenticated
+  using (
+    player_id = auth.uid()
+    and my_plays(run_id)
+    and exists (select 1 from runs r
+                where r.id = rsvps.run_id
+                  and r.status = 'open'
+                  and now() < run_lock_at(r))
+  )
+  with check (
+    player_id = auth.uid()
+    and my_plays(run_id)
+    and exists (select 1 from runs r
+                where r.id = rsvps.run_id
+                  and r.status = 'open'
+                  and now() < run_lock_at(r))
+  );
+
+-- A group's admin can write any RSVP of that group, even after the lock, but never
+-- one for a player whose Plays is off there (a manage-only admin like Coach).
+create policy rsvps_admin_all on rsvps
+  for all to authenticated
+  using (exists (select 1 from runs r join seasons s on s.id = r.season_id
+                 where r.id = rsvps.run_id and is_group_admin(s.group_id)))
+  with check (exists (select 1 from runs r join seasons s on s.id = r.season_id
+                      where r.id = rsvps.run_id and is_group_admin(s.group_id))
+              and player_plays_in_run(run_id, player_id));
