@@ -298,3 +298,86 @@ left join season_passes sp
 where r.going and gm.plays and gm.active and is_group_member(s.group_id);
 
 grant select on player_directory, run_roster to authenticated;
+
+-- generate_season_runs: only an admin of the season's own group (or a Dev).
+create or replace function generate_season_runs(season_id uuid) returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  s       seasons%rowtype;
+  y       int;
+  created integer;
+begin
+  select * into s from seasons where id = generate_season_runs.season_id;
+  if not found then
+    raise exception 'season not found';
+  end if;
+  if not is_group_admin(s.group_id) then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  if s.starts_on is null or s.ends_on is null then
+    raise exception 'season needs starts_on and ends_on before runs can be created';
+  end if;
+  if s.ends_on < s.starts_on then
+    raise exception 'season ends_on is before starts_on';
+  end if;
+
+  for y in extract(year from s.starts_on)::int .. extract(year from s.ends_on)::int loop
+    perform fill_holidays(y);
+  end loop;
+
+  insert into runs (season_id, run_date, start_time, location)
+  select s.id, d::date, s.default_start_time, s.default_location
+  from generate_series(s.starts_on::timestamp, s.ends_on::timestamp, interval '1 day') d
+  where extract(isodow from d) in (6, 7)
+     or (extract(isodow from d) = 1
+         and exists (select 1 from holidays h
+                     where h.holiday_date = d::date and h.active))
+  on conflict (run_date) do nothing;
+
+  get diagnostics created = row_count;
+  return created;
+end;
+$$;
+
+-- set_holiday_active: the holiday list is global until T-84, so the first check is
+-- still "an admin of some group" (the one place is_admin() is kept, on purpose).
+-- The run changes are limited to seasons of groups the caller administers.
+create or replace function set_holiday_active(holiday_date date, active boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  s seasons%rowtype;
+begin
+  if not is_admin() then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+
+  update holidays h
+     set active = set_holiday_active.active
+   where h.holiday_date = set_holiday_active.holiday_date;
+  if not found then
+    raise exception 'holiday % not found', set_holiday_active.holiday_date;
+  end if;
+
+  if set_holiday_active.active then
+    select * into s
+    from seasons se
+    where set_holiday_active.holiday_date between se.starts_on and se.ends_on
+      and is_group_admin(se.group_id)
+      and exists (select 1 from runs r where r.season_id = se.id)
+    order by se.starts_on
+    limit 1;
+
+    if found then
+      insert into runs (season_id, run_date, start_time, location)
+      values (s.id, set_holiday_active.holiday_date, s.default_start_time, s.default_location)
+      on conflict (run_date) do nothing;
+    end if;
+  else
+    delete from runs r
+    using seasons se
+    where se.id = r.season_id
+      and is_group_admin(se.group_id)
+      and r.run_date = set_holiday_active.holiday_date;
+  end if;
+end;
+$$;
