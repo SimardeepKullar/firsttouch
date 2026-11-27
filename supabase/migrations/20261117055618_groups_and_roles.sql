@@ -267,3 +267,34 @@ create policy rsvps_admin_all on rsvps
   with check (exists (select 1 from runs r join seasons s on s.id = r.season_id
                       where r.id = rsvps.run_id and is_group_admin(s.group_id))
               and player_plays_in_run(run_id, player_id));
+
+-- The two views read per-group data and show only the viewer's own groups.
+-- They run with the owner's rights (no RLS), so each filters by the caller itself.
+drop view player_directory;
+drop view run_roster;
+
+-- Who is in my groups: names and positions only, never stars.
+create view player_directory as
+select gm.group_id, p.id, p.full_name, gm.position, gm.plays, (p.id = auth.uid()) as is_me
+from group_members gm
+join profiles p on p.id = gm.player_id
+where gm.active and is_group_member(gm.group_id);
+
+-- Who is going to a run. Stars and the unpaid flag are for that group's admins only.
+create view run_roster as
+select r.run_id, r.player_id, p.full_name, gm.position,
+       case when is_group_admin(s.group_id) then gm.stars end      as stars,
+       r.responded_at,
+       r.morning_of                                                as flag_morning_of,
+       case when is_group_admin(s.group_id)
+            then not coalesce(sp.paid, false) end                  as flag_unpaid
+from rsvps r
+join runs ru           on ru.id = r.run_id
+join seasons s         on s.id = ru.season_id
+join profiles p        on p.id = r.player_id
+join group_members gm  on gm.group_id = s.group_id and gm.player_id = r.player_id
+left join season_passes sp
+       on sp.season_id = ru.season_id and sp.player_id = r.player_id
+where r.going and gm.plays and gm.active and is_group_member(s.group_id);
+
+grant select on player_directory, run_roster to authenticated;
