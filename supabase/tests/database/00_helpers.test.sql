@@ -8,7 +8,7 @@
 create schema if not exists tests;
 
 -- Create a sign-in user. Inserting into auth.users fires the real
--- handle_new_user trigger, which creates their profile (player, plays, 3 stars).
+-- handle_new_user trigger, which creates their profile (no group yet).
 create or replace function tests.create_user(
   user_id uuid,
   email text,
@@ -48,8 +48,8 @@ $$;
 -- switching from one acting user to another.
 --
 -- `reset role` keeps the last user's claims, so auth.uid() still returns that
--- user. Do all set-up that touches profiles before the first act_as, so the
--- column guard sees no signed-in user and allows it.
+-- user. Do set-up that changes group_members before the first act_as (or clear
+-- the claims), so the group_members guard sees no signed-in user and allows it.
 
 begin;
 select plan(4);

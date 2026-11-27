@@ -424,3 +424,53 @@ create policy group_members_admin_update on group_members
   for update to authenticated
   using (is_group_admin(group_id))
   with check (is_group_admin(group_id));
+
+-- The guard: a before-update trigger on every group_members row. Replaces the
+-- old guard_profile_columns. The policies already stop players; this also stops
+-- any code that runs past RLS (a security definer function, say) from doing what
+-- the caller isn't allowed to.
+--
+-- The last-admin rule is checked row by row, straight away. So a hand-over must
+-- promote the new admin before demoting the old one; transfer_admin() does that.
+create function guard_group_members() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.group_id is distinct from old.group_id
+     or new.player_id is distinct from old.player_id then
+    raise exception 'group_id and player_id can''t change';
+  end if;
+
+  -- With no signed-in user (the seed, the dashboard) these changes are trusted.
+  if auth.uid() is not null
+     and not is_group_admin(old.group_id)
+     and (new.role, new.plays, new.stars, new.position, new.active)
+         is distinct from (old.role, old.plays, old.stars, old.position, old.active) then
+    raise exception 'only the group''s admins can change role, plays, stars, position or active'
+      using errcode = '42501';
+  end if;
+
+  -- An active admin stops being one: someone else must still be an active admin.
+  -- Applies to everyone, a Dev and the dashboard included.
+  if old.role = 'admin' and old.active
+     and not (new.role = 'admin' and new.active) then
+    -- Lock the group row so two admins stepping down at once can't both pass.
+    perform 1 from groups where id = old.group_id for update;
+    if not exists (
+      select 1 from group_members
+      where group_id = old.group_id
+        and player_id <> old.player_id
+        and role = 'admin' and active
+    ) then
+      raise exception 'A group needs at least one admin.';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+revoke all on function guard_group_members() from public, anon, authenticated;
+
+create trigger group_members_guard
+  before update on group_members
+  for each row execute function guard_group_members();
