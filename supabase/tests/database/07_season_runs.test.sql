@@ -7,9 +7,13 @@ select plan(25);
 
 select tests.create_user('00000000-0000-0000-0000-0000000000d1', 'admin@test.local',  '{"full_name":"Admin"}');
 select tests.create_user('00000000-0000-0000-0000-0000000000d2', 'player@test.local', '{"full_name":"Player"}');
-update profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000d1';
 
 insert into groups (id, name) values ('00000000-0000-0000-0000-0000000000aa', 'Test group');
+
+insert into group_members (group_id, player_id, role) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000d1', 'admin'),
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000d2', 'player');
+
 
 insert into seasons (id, group_id, name, type, starts_on, ends_on, default_location, default_start_time) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000aa', 'Season A', 'indoor', '2035-02-16', '2035-03-04', 'A field', '06:30'),

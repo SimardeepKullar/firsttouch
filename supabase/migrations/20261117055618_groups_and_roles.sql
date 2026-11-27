@@ -102,3 +102,13 @@ revoke all on function is_dev(), is_group_admin(uuid), is_group_member(uuid)
   from public, anon, authenticated;
 grant execute on function is_dev(), is_group_admin(uuid), is_group_member(uuid)
   to authenticated;
+
+-- is_admin() now means "a Dev, or an admin of any group". Only the app uses it,
+-- to decide whether to show the Admin tab. Policies use is_group_admin(group_id).
+create or replace function is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_dev() or exists (
+    select 1 from group_members
+    where player_id = auth.uid() and role = 'admin' and active
+  );
+$$;
