@@ -474,3 +474,80 @@ revoke all on function guard_group_members() from public, anon, authenticated;
 create trigger group_members_guard
   before update on group_members
   for each row execute function guard_group_members();
+
+-- Making and removing admins. The parameter names match the spec (PostgREST calls
+-- use them), so inside the functions the columns are written gm.group_id and the
+-- parameters make_admin.group_id, to tell them apart.
+create function make_admin(group_id uuid, player_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_group_admin(make_admin.group_id) then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  update group_members gm
+     set role = 'admin'
+   where gm.group_id = make_admin.group_id
+     and gm.player_id = make_admin.player_id
+     and gm.active;
+  if not found then
+    raise exception 'not an active member of this group';
+  end if;
+end;
+$$;
+
+-- Removing the last admin is refused by the guard ("A group needs at least one admin.").
+create function remove_admin(group_id uuid, player_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_group_admin(remove_admin.group_id) then
+    raise exception 'admin only' using errcode = '42501';
+  end if;
+  update group_members gm
+     set role = 'player'
+   where gm.group_id = remove_admin.group_id
+     and gm.player_id = remove_admin.player_id
+     and gm.active;
+  if not found then
+    raise exception 'not an active member of this group';
+  end if;
+end;
+$$;
+
+-- Hand your own admin role to another member. Promote them first, then step down:
+-- the guard checks each row straight away, so the other order would leave the
+-- group with no admin for a moment and be refused. A function runs as one
+-- transaction, so if either step fails neither happens.
+create function transfer_admin(group_id uuid, to_player_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  -- Only someone with their own admin row; a Dev without one has nothing to hand over.
+  if not exists (
+    select 1 from group_members gm
+    where gm.group_id = transfer_admin.group_id
+      and gm.player_id = auth.uid()
+      and gm.role = 'admin' and gm.active
+  ) then
+    raise exception 'only an active admin of this group can transfer admin'
+      using errcode = '42501';
+  end if;
+
+  update group_members gm
+     set role = 'admin'
+   where gm.group_id = transfer_admin.group_id
+     and gm.player_id = transfer_admin.to_player_id
+     and gm.active;
+  if not found then
+    raise exception 'not an active member of this group';
+  end if;
+
+  update group_members gm
+     set role = 'player'
+   where gm.group_id = transfer_admin.group_id
+     and gm.player_id = auth.uid();
+end;
+$$;
+
+revoke all on function make_admin(uuid, uuid), remove_admin(uuid, uuid), transfer_admin(uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function make_admin(uuid, uuid), remove_admin(uuid, uuid), transfer_admin(uuid, uuid)
+  to authenticated;
