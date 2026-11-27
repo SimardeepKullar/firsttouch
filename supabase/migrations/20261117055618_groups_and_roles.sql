@@ -112,3 +112,43 @@ language sql stable security definer set search_path = public as $$
     where player_id = auth.uid() and role = 'admin' and active
   );
 $$;
+
+-- =============================================================================
+-- 4. Policies, views and functions re-pointed at the row's own group
+-- =============================================================================
+-- A policy must ask about the group of the row it is checking. is_admin() says
+-- "admin of some group", which would let an admin of group A into group B.
+
+-- seasons: the group is on the row
+drop policy seasons_admin_all on seasons;
+create policy seasons_admin_all on seasons
+  for all to authenticated
+  using (is_group_admin(group_id))
+  with check (is_group_admin(group_id));
+
+-- runs: season -> group
+drop policy runs_admin_all on runs;
+create policy runs_admin_all on runs
+  for all to authenticated
+  using (exists (select 1 from seasons s
+                 where s.id = runs.season_id and is_group_admin(s.group_id)))
+  with check (exists (select 1 from seasons s
+                      where s.id = runs.season_id and is_group_admin(s.group_id)));
+
+-- season_passes: season -> group
+drop policy season_passes_admin_all on season_passes;
+create policy season_passes_admin_all on season_passes
+  for all to authenticated
+  using (exists (select 1 from seasons s
+                 where s.id = season_passes.season_id and is_group_admin(s.group_id)))
+  with check (exists (select 1 from seasons s
+                      where s.id = season_passes.season_id and is_group_admin(s.group_id)));
+
+-- team_assignments: run -> season -> group
+drop policy team_assignments_admin_all on team_assignments;
+create policy team_assignments_admin_all on team_assignments
+  for all to authenticated
+  using (exists (select 1 from runs r join seasons s on s.id = r.season_id
+                 where r.id = team_assignments.run_id and is_group_admin(s.group_id)))
+  with check (exists (select 1 from runs r join seasons s on s.id = r.season_id
+                      where r.id = team_assignments.run_id and is_group_admin(s.group_id)));
