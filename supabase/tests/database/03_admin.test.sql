@@ -105,9 +105,9 @@ select isnt_empty($$delete from runs where id = '00000000-0000-0000-0000-0000000
 -- holidays
 -- ---------------------------------------------------------------------------
 select isnt_empty($$select 1 from holidays where holiday_date = '2030-10-14'$$, 'admin can read holidays');
-select lives_ok($$insert into holidays (holiday_date, name) values ('2030-11-11', 'Test holiday')$$, 'admin can insert holidays');
-select isnt_empty($$update holidays set active = false where holiday_date = '2030-10-14' returning holiday_date$$, 'admin can update holidays');
-select isnt_empty($$delete from holidays where holiday_date = '2030-11-11' returning holiday_date$$, 'admin can delete holidays');
+select throws_ok($$insert into holidays (holiday_date, name) values ('2030-11-11', 'Test holiday')$$, '42501', null, 'a group admin cannot insert holidays directly');
+select is_empty($$update holidays set active = false where holiday_date = '2030-10-14' returning holiday_date$$, 'a group admin cannot update holidays directly');
+select is_empty($$delete from holidays where holiday_date = '2030-10-14' returning holiday_date$$, 'a group admin cannot delete holidays directly');
 
 -- ---------------------------------------------------------------------------
 -- season_passes
@@ -162,7 +162,7 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 -- job_errors and push_subscriptions
 -- ---------------------------------------------------------------------------
-select isnt_empty($$select 1 from job_errors where detail = 'admin test error'$$, 'admin can read job_errors');
+select is_empty($$select 1 from job_errors where detail = 'admin test error'$$, 'a group admin cannot read job_errors');
 select results_eq(
   $$select player_id from push_subscriptions
      where player_id in ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e3')

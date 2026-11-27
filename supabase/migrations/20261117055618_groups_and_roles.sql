@@ -152,3 +152,46 @@ create policy team_assignments_admin_all on team_assignments
                  where r.id = team_assignments.run_id and is_group_admin(s.group_id)))
   with check (exists (select 1 from runs r join seasons s on s.id = r.season_id
                       where r.id = team_assignments.run_id and is_group_admin(s.group_id)));
+
+-- groups: you see the groups you are a member of (a Dev sees all). Nobody writes
+-- them directly; create_group() comes in T-86.
+grant select on groups to authenticated;
+create policy groups_read on groups
+  for select to authenticated
+  using (is_group_member(id));
+
+-- Is the caller an admin of a group this player belongs to? (A Dev is, for everyone.)
+-- Security definer because players and admins can't read group_members themselves.
+create function is_admin_of_player(pid uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_dev() or exists (
+    select 1
+    from group_members theirs
+    join group_members mine on mine.group_id = theirs.group_id
+    where theirs.player_id = pid and theirs.active
+      and mine.player_id = auth.uid() and mine.role = 'admin' and mine.active
+  );
+$$;
+
+revoke all on function is_admin_of_player(uuid) from public, anon, authenticated;
+grant execute on function is_admin_of_player(uuid) to authenticated;
+
+-- holidays are one global list until T-84, so only a Dev writes them directly.
+-- Group admins use set_holiday_active() (re-pointed below).
+drop policy holidays_admin_all on holidays;
+create policy holidays_dev_all on holidays
+  for all to authenticated
+  using (is_dev())
+  with check (is_dev());
+
+-- job_errors have no group on the row, so only a Dev reads them (T-58 adds one).
+drop policy job_errors_admin_read on job_errors;
+create policy job_errors_dev_read on job_errors
+  for select to authenticated
+  using (is_dev());
+
+-- push_subscriptions: a group's admins read its players' subscriptions.
+drop policy push_subscriptions_admin_read on push_subscriptions;
+create policy push_subscriptions_admin_read on push_subscriptions
+  for select to authenticated
+  using (is_admin_of_player(player_id));
