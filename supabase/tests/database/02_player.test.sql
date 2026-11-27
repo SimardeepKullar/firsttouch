@@ -18,9 +18,6 @@ select tests.create_user('00000000-0000-0000-0000-0000000000b2', 'two@test.local
 select tests.create_user('00000000-0000-0000-0000-0000000000b3', 'watcher@test.local', '{"full_name":"Watcher"}');
 select tests.create_user('00000000-0000-0000-0000-0000000000b4', 'leaver@test.local',  '{"full_name":"Leaver"}');
 
-update profiles set plays = false where id = '00000000-0000-0000-0000-0000000000b3';
-update profiles set stars = 4     where id = '00000000-0000-0000-0000-0000000000b2';
-
 insert into groups (id, name) values ('00000000-0000-0000-0000-0000000000aa', 'Test group');
 
 insert into group_members (group_id, player_id, plays, stars) values

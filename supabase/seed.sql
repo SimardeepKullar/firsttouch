@@ -84,15 +84,6 @@ select
   'email', now(), now(), now()
 from auth.users u;
 
--- Roles, plays, stars and position (no signed-in user, so the column guard allows it)
-update profiles p
-   set role     = case when s.is_admin then 'admin'::user_role else 'player'::user_role end,
-       plays    = s.plays,
-       stars    = s.stars,
-       position = s.position
-  from seed_users s
- where p.email = s.email;
-
 -- Everyone is a member of the group, with their role, plays, stars and position
 -- there. John, Sim and Coach are its admins; John created it.
 insert into group_members (group_id, player_id, role, plays, stars, position)
@@ -190,9 +181,10 @@ select run_id, player_id,
        (rn / 3 + 1)::smallint
   from (
     select sr.id as run_id, p.id as player_id,
-           (row_number() over (order by p.stars desc, p.full_name) - 1)::int as rn
+           (row_number() over (order by gm.stars desc, p.full_name) - 1)::int as rn
       from seed_runs sr
       join rsvps v on v.run_id = sr.id and v.going
-      join profiles p on p.id = v.player_id and p.plays
+      join profiles p on p.id = v.player_id
+      join group_members gm on gm.player_id = p.id and gm.plays
      where sr.kind = 'published'
   ) ranked;
