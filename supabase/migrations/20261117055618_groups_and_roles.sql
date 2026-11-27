@@ -405,3 +405,22 @@ alter table profiles
   drop column stars,
   drop column position,
   drop column active;
+
+-- =============================================================================
+-- 6. group_members: who reads and changes it, the guard, and the admin functions
+-- =============================================================================
+
+-- A group's admins (and a Dev) read and change that group's rows. Players read
+-- none: they see each other through player_directory, which never shows stars.
+-- Nobody inserts or deletes directly; joining and leaving come as functions
+-- (T-85, T-86).
+grant select, update on group_members to authenticated;
+
+create policy group_members_admin_read on group_members
+  for select to authenticated
+  using (is_group_admin(group_id));
+
+create policy group_members_admin_update on group_members
+  for update to authenticated
+  using (is_group_admin(group_id))
+  with check (is_group_admin(group_id));
