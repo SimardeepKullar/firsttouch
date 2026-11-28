@@ -9,7 +9,7 @@ FirstTouch v1 is a mobile-first web app, hosted on Cloudflare Pages with Supabas
 **In scope for v1**
 
 - Sign-in is open to anyone with Google, but **seeing or joining runs is not**: a **group** (e.g. "Brampton Weekend Football") owns its seasons, and a player gets into a season only by entering that season's 6-character **join code**. Brand-new players wait for an admin's approval; returning players go straight in. Anyone can start their own group (at most 3 per account) and becomes its admin. Email and password sign-in (with "Forgot password?") is designed but switched off until a domain and Resend are set up.
-- Admins create all of a season's Saturday and Sunday runs, plus long-weekend holiday Mondays, at once, see the full list ahead of time, and can edit the time or address of any run or delete it; players toggle "I'm in".
+- Admins create all of a season's Saturday and Sunday runs, plus the long-weekend holiday Mondays they switch on, at once, see the full list ahead of time, and can edit the time or address of any run or delete it; players toggle "I'm in".
 - RSVPs lock automatically 1 hour before the start time; teams are generated and published at that same moment.
 - "Morning of" flag for a yes made on the run's own date (Toronto time).
 - Season passes (indoor or outdoor), marked paid by admins; "Unpaid" flag visible to admins only; unpaid players still play.
@@ -140,7 +140,7 @@ create table holidays (                    -- long-weekend Mondays that become r
   group_id     uuid references groups on delete cascade,
   holiday_date date,                         -- always a Monday
   name        text not null,                 -- e.g. 'Family Day'
-  active       boolean not null default true, -- false = an admin switched it off
+  active       boolean not null default false, -- true = an admin switched it on (off by default)
   primary key (group_id, holiday_date)
 );
 
@@ -186,6 +186,7 @@ create table team_assignments (
 
 create table job_errors (                  -- admin-visible log of failed jobs and pushes
   id          bigint generated always as identity primary key,
+  group_id    uuid references groups on delete cascade, -- null = app-wide; a group's admins read their own (T-58)
   source      text not null,                 -- 'send-push', 'rsvp-reminder', ...
   detail      text,
   created_at  timestamptz not null default now()
@@ -349,18 +350,18 @@ Screens: `docs/design/seasons-and-join-codes.md` (12 Join a season, 13 Admin · 
 ### Season run list (admin)
 
 1. An admin picks the group's current or upcoming season and sets its start and end dates.
-2. "Create runs" calls generate\_season\_runs(); every Saturday, Sunday and holiday Monday in range appears with the season's default address and time (indoor 6:30 AM at 7855 Finch Ave W, outdoor 7:00 AM at 32 Kennedy Rd N).
+2. "Create runs" calls generate\_season\_runs(); every Saturday and Sunday in range, and every holiday Monday an admin has switched on, appears with the season's default address and time (indoor 6:30 AM at 7855 Finch Ave W, outdoor 7:00 AM at 32 Kennedy Rd N).
 3. The season screen lists every run, past and upcoming, with date, time, address, status and number going.
 4. The admin can edit any run's time or address, or delete it. Deleting a run that already has RSVPs asks for confirmation and sends a "run cancelled" push to those players first; RSVPs and teams are removed with the run.
 5. Re-running "Create runs" after changing the season's dates adds only the missing dates.
 
 ### Long-weekend Mondays
 
-A Monday holiday inside a season becomes a run with the season's usual address and start time; admins can change or delete it like any other run. Holidays are kept per group, so switching one off affects only that group.
+A Monday holiday inside a season is listed on the Holidays screen but **off by default**. When a group admin switches it on, it becomes a run with the season's usual address and start time, which admins can change or delete like any other run. Holidays are kept per group, so switching one off affects only that group.
 
 **Which Mondays count:** Ontario holidays that always fall on a Monday (Family Day, Victoria Day, Labour Day, Thanksgiving), the Civic Holiday (first Monday of August, a day off for most of Toronto though not a statutory holiday), and any holiday whose observed day moves to a Monday (for example Boxing Day when December 26 is a Saturday). Easter Monday is left out because most people work it.
 
-**How dates get in, every year:** nobody types them. A database function works out each year's holiday Mondays from the rules above, and generate\_season\_runs calls it for every year the season covers before creating runs, so a 2028 season fills in 2028's Mondays on its own. A yearly job on December 1 also fills next year, so admins see upcoming holidays early. Admins can add a one-off date or switch a computed one off (active = false); refilling never brings a switched-off date back, because it only inserts dates that are not already there. Switching it back on is the same toggle (active = true). Turning a date on adds its run straight away if it falls inside a season that already has runs; turning it off deletes that run, with the same confirmation and "run cancelled" push as any run delete when players have already said yes.
+**How dates get in, every year:** nobody types them. A database function works out each year's holiday Mondays from the rules above, and generate\_season\_runs calls it for every year the season covers before creating runs, so a 2028 season fills in 2028's Mondays on its own. A yearly job on December 1 also fills next year, so admins see upcoming holidays early. New dates arrive switched off (active = false). Admins can add a one-off date or switch a computed one on (active = true); refilling never changes a switch an admin set, because it only inserts dates that are not already there. Switching it off again is the same toggle. Turning a date on adds its run straight away if it falls inside a season that already has runs; turning it off deletes that run, with the same confirmation and "run cancelled" push as any run delete when players have already said yes.
 
 ```sql
 -- nth Monday of a month
@@ -429,7 +430,7 @@ $$;
 | Mon Oct 9, 2028 | Thanksgiving |
 | Mon Dec 25, 2028 | Christmas Day |
 
-These dates are what the function produces. Check them once against Ontario's official holiday list before launch. A holiday Monday that most of the group won't play on, such as Christmas Day 2028, is switched off by an admin.
+These dates are what the function produces. Check them once against Ontario's official holiday list before launch. Each stays off until an admin switches it on, so a holiday Monday that most of the group won't play on, such as Christmas Day 2028, needs nothing.
 
 ### RSVP request, step by step
 
@@ -602,7 +603,7 @@ The load is tiny (about 27 users, two runs a week), so the design targets low co
 | --- | --- | --- |
 | Security | Players cannot see star ratings or unpaid flags, or change stars, roles, other players' RSVPs or unpublished teams; nobody sees a season they aren't a member of; an admin of one group has no rights in another | RLS on every table; group\_members guard trigger; membership helpers; group admin check inside generate-teams |
 | Security | No secrets in the browser | Browser holds only the public anon key and VAPID public key; service-role key and VAPID private key live in Supabase secrets |
-| Privacy | Account deletion | Settings "Delete account" calls a function that deletes the auth user; profile rows cascade |
+| Privacy | Account deletion | Settings "Delete account" calls a function that deletes the auth user; profile rows cascade. It refuses for a group's only admin while the group has other active members ("Transfer admin first: you're the only admin of {group}.") |
 | Performance | RSVP toggle feels instant | Optimistic UI update; Realtime pushes the new count to other viewers |
 | Performance | Team generation under 2 seconds end to end | Pure function on at most about 30 players; one transaction to save |
 | Availability | App up on Saturday and Sunday mornings | Cloudflare serves static files; weekly cron and RSVP traffic keep the free Supabase project active; upgrade to Pro ($25 a month) if it ever pauses |
