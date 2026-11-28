@@ -8,6 +8,7 @@ import { Screen } from '../../components/Screen';
 import { SegmentedControl, type SegmentedOption } from '../../components/SegmentedControl';
 import { SectionHeading, SettingsCard, SettingsRow } from '../../components/SettingsCard';
 import { useAuth } from '../../lib/auth';
+import { deleteAccountErrorMessage } from '../../lib/deleteAccountError';
 import { homeVariant } from '../../lib/homeVariant';
 import { appearanceHint, profileChip } from '../../lib/settings';
 import { useTheme, type ThemeMode } from '../../lib/theme';
@@ -94,7 +95,7 @@ export default function Settings() {
         onConfirm={() => deleteAccount.mutate()}
         onCancel={cancelDelete}
         busy={deleteAccount.isPending}
-        error={deleteAccount.isError ? 'Couldn’t delete your account. Please try again.' : null}
+        error={deleteAccount.isError ? deleteAccountErrorMessage(deleteAccount.error) : null}
       />
     </Screen>
   );
