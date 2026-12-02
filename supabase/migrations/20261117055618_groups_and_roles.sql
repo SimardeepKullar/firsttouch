@@ -552,6 +552,29 @@ revoke all on function make_admin(uuid, uuid), remove_admin(uuid, uuid), transfe
 grant execute on function make_admin(uuid, uuid), remove_admin(uuid, uuid), transfer_admin(uuid, uuid)
   to authenticated;
 
+-- The name of a group where the caller is the only active admin while it still has
+-- other active members (the first by name if several), or null. Settings asks this
+-- when the Delete account dialog opens, so it can say "Transfer admin first" before
+-- Delete is pressed; delete_my_account() uses it too, so the two always agree.
+create function my_sole_admin_group() returns text
+language sql stable security definer set search_path = public as $$
+  select g.name
+  from groups g
+  join group_members me
+    on me.group_id = g.id and me.player_id = auth.uid()
+   and me.role = 'admin' and me.active
+  where not exists (select 1 from group_members a
+                    where a.group_id = g.id and a.player_id <> auth.uid()
+                      and a.role = 'admin' and a.active)
+    and exists (select 1 from group_members o
+                where o.group_id = g.id and o.player_id <> auth.uid() and o.active)
+  order by g.name
+  limit 1;
+$$;
+
+revoke all on function my_sole_admin_group() from public, anon, authenticated;
+grant execute on function my_sole_admin_group() to authenticated;
+
 -- delete_my_account: the only admin of a group that still has other active members
 -- must hand over first, or the group would be left with nobody to run it.
 -- (Resolves disagreement S13.) Grants are kept by create or replace.
@@ -564,20 +587,8 @@ begin
     raise exception 'not signed in' using errcode = '42501';
   end if;
 
-  select g.name into group_name
-  from groups g
-  join group_members me
-    on me.group_id = g.id and me.player_id = auth.uid()
-   and me.role = 'admin' and me.active
-  where not exists (select 1 from group_members a
-                    where a.group_id = g.id and a.player_id <> auth.uid()
-                      and a.role = 'admin' and a.active)
-    and exists (select 1 from group_members o
-                where o.group_id = g.id and o.player_id <> auth.uid() and o.active)
-  order by g.name
-  limit 1;
-
-  if found then
+  group_name := my_sole_admin_group();
+  if group_name is not null then
     raise exception 'Transfer admin first: you''re the only admin of %.', group_name;
   end if;
 

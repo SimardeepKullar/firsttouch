@@ -603,7 +603,7 @@ The load is tiny (about 27 users, two runs a week), so the design targets low co
 | --- | --- | --- |
 | Security | Players cannot see star ratings or unpaid flags, or change stars, roles, other players' RSVPs or unpublished teams; nobody sees a season they aren't a member of; an admin of one group has no rights in another | RLS on every table; group\_members guard trigger; membership helpers; group admin check inside generate-teams |
 | Security | No secrets in the browser | Browser holds only the public anon key and VAPID public key; service-role key and VAPID private key live in Supabase secrets |
-| Privacy | Account deletion | Settings "Delete account" calls a function that deletes the auth user; profile rows cascade. It refuses for a group's only admin while the group has other active members ("Transfer admin first: you're the only admin of {group}.") |
+| Privacy | Account deletion | Settings "Delete account" calls a function that deletes the auth user; profile rows cascade. It refuses for a group's only admin while the group has other active members ("Transfer admin first: you're the only admin of {group}."); the dialog asks my\_sole\_admin\_group() when it opens and shows that message with Delete disabled |
 | Performance | RSVP toggle feels instant | Optimistic UI update; Realtime pushes the new count to other viewers |
 | Performance | Team generation under 2 seconds end to end | Pure function on at most about 30 players; one transaction to save |
 | Availability | App up on Saturday and Sunday mornings | Cloudflare serves static files; weekly cron and RSVP traffic keep the free Supabase project active; upgrade to Pro ($25 a month) if it ever pauses |

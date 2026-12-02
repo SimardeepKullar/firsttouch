@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MSG_DELETE_FAILED, deleteAccountErrorMessage } from './deleteAccountError';
+import { MSG_DELETE_FAILED, deleteAccountErrorMessage, soleAdminMessage } from './deleteAccountError';
 
 describe('deleteAccountErrorMessage', () => {
   it('passes the "Transfer admin first" message through as the database wrote it', () => {
@@ -16,5 +16,18 @@ describe('deleteAccountErrorMessage', () => {
   });
   it('the generic message is the one Settings showed before', () => {
     expect(MSG_DELETE_FAILED).toBe('Couldn’t delete your account. Please try again.');
+  });
+});
+
+describe('soleAdminMessage', () => {
+  it('says to transfer admin first when you are a group\'s only admin', () => {
+    expect(soleAdminMessage('Brampton Weekend Football')).toBe(
+      'Transfer admin first: you’re the only admin of Brampton Weekend Football.',
+    );
+  });
+  it('is null when nothing blocks deleting (or the answer has not arrived)', () => {
+    expect(soleAdminMessage(null)).toBeNull();
+    expect(soleAdminMessage(undefined)).toBeNull();
+    expect(soleAdminMessage('')).toBeNull();
   });
 });

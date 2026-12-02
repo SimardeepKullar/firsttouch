@@ -13,3 +13,9 @@ export function deleteAccountErrorMessage(error: unknown): string {
   if (typeof message === 'string' && message.startsWith('Transfer admin first:')) return message;
   return MSG_DELETE_FAILED;
 }
+
+/** What the Delete account dialog says as soon as it opens, from my_sole_admin_group():
+ *  the group where you're the only admin, or null when nothing blocks deleting. */
+export function soleAdminMessage(groupName: string | null | undefined): string | null {
+  return groupName ? `Transfer admin first: you’re the only admin of ${groupName}.` : null;
+}

@@ -6,7 +6,7 @@
 --   g2: e3 only admin, e5 inactive player (no other *active* member)
 --   g3: e4 and e6 both admins
 begin;
-select plan(8);
+select plan(15);
 
 select tests.create_user('00000000-0000-0000-0000-0000000011e1', 'a1@test.local', '{"full_name":"Admin One"}');
 select tests.create_user('00000000-0000-0000-0000-0000000011e2', 'p2@test.local', '{"full_name":"Player Two"}');
@@ -27,6 +27,26 @@ insert into group_members (group_id, player_id, role, active) values
   ('00000000-0000-0000-0000-0000000011a2', '00000000-0000-0000-0000-0000000011e5', 'player', false),
   ('00000000-0000-0000-0000-0000000011a3', '00000000-0000-0000-0000-0000000011e4', 'admin',  true),
   ('00000000-0000-0000-0000-0000000011a3', '00000000-0000-0000-0000-0000000011e6', 'admin',  true);
+
+-- my_sole_admin_group() tells the app ahead of time, so Settings can say so before Delete
+select has_function('public', 'my_sole_admin_group', array[]::text[], 'my_sole_admin_group exists');
+select tests.act_as_anon();
+select throws_ok('select my_sole_admin_group()', '42501', null, 'anon cannot call my_sole_admin_group');
+reset role;
+select tests.act_as('00000000-0000-0000-0000-0000000011e1');
+select is(my_sole_admin_group(), 'Group one', 'the only admin of a group with other active members gets that group''s name');
+reset role;
+select tests.act_as('00000000-0000-0000-0000-0000000011e3');
+select is(my_sole_admin_group(), null, 'the only admin of a group with no other active members gets null');
+reset role;
+select tests.act_as('00000000-0000-0000-0000-0000000011e4');
+select is(my_sole_admin_group(), null, 'one of two admins gets null');
+reset role;
+select tests.act_as('00000000-0000-0000-0000-0000000011e2');
+select is(my_sole_admin_group(), null, 'a player gets null');
+reset role;
+select set_config('request.jwt.claims', '', true);
+select is(my_sole_admin_group(), null, 'with no signed-in user it is null');
 
 -- The only admin of a group with other active members: refused, account kept
 select tests.act_as('00000000-0000-0000-0000-0000000011e1');

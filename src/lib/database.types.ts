@@ -399,6 +399,9 @@ isOneToOne: false
 "my_plays":
 { Args: { "rid": string }; Returns: boolean
                            },
+"my_sole_admin_group":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "nth_monday":
 { Args: { "m": number,"n": number,"y": number }; Returns: string
                            },

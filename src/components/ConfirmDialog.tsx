@@ -13,6 +13,8 @@ type Props = {
   onCancel: () => void;
   /** True while the action is running: both buttons are dimmed and can't be pressed. */
   busy?: boolean;
+  /** True when the action can't be done right now (say why in `error`): only the red button is dimmed. */
+  confirmDisabled?: boolean;
   /** A red line under the message, e.g. when the action failed. */
   error?: string | null;
 };
@@ -28,6 +30,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   busy = false,
+  confirmDisabled = false,
   error = null,
 }: Props) {
   return (
@@ -49,7 +52,7 @@ export function ConfirmDialog({
               <Button label={cancelLabel} onPress={onCancel} variant="secondary" size="md" disabled={busy} />
             </View>
             <View className="flex-1">
-              <Button label={confirmLabel} onPress={onConfirm} variant="danger" size="md" disabled={busy} />
+              <Button label={confirmLabel} onPress={onConfirm} variant="danger" size="md" disabled={busy || confirmDisabled} />
             </View>
           </View>
         </View>
