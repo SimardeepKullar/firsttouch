@@ -8,11 +8,12 @@ import { Screen } from '../../components/Screen';
 import { SegmentedControl, type SegmentedOption } from '../../components/SegmentedControl';
 import { SectionHeading, SettingsCard, SettingsRow } from '../../components/SettingsCard';
 import { useAuth } from '../../lib/auth';
+import { deleteAccountErrorMessage, soleAdminMessage } from '../../lib/deleteAccountError';
 import { homeVariant } from '../../lib/homeVariant';
 import { appearanceHint, profileChip } from '../../lib/settings';
 import { useTheme, type ThemeMode } from '../../lib/theme';
 import { useMe } from '../../lib/useMe';
-import { useDeleteAccount, useMyPass, useSaveTheme } from '../../lib/useSettings';
+import { useDeleteAccount, useMyPass, useSaveTheme, useSoleAdminGroup } from '../../lib/useSettings';
 
 const APPEARANCE_OPTIONS: readonly SegmentedOption<ThemeMode>[] = [
   { value: 'light', label: 'Light' },
@@ -28,6 +29,9 @@ export default function Settings() {
   const [editingName, setEditingName] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deleteAccount = useDeleteAccount();
+  // Asked when the dialog opens: if you're a group's only admin, say so before Delete is pressed.
+  const soleAdmin = useSoleAdminGroup(confirmingDelete);
+  const blockedMessage = soleAdminMessage(soleAdmin.data);
 
   function cancelDelete() {
     if (deleteAccount.isPending) return; // don't close the dialog in the middle of deleting
@@ -94,7 +98,8 @@ export default function Settings() {
         onConfirm={() => deleteAccount.mutate()}
         onCancel={cancelDelete}
         busy={deleteAccount.isPending}
-        error={deleteAccount.isError ? 'Couldn’t delete your account. Please try again.' : null}
+        confirmDisabled={soleAdmin.isPending || blockedMessage !== null}
+        error={blockedMessage ?? (deleteAccount.isError ? deleteAccountErrorMessage(deleteAccount.error) : null)}
       />
     </Screen>
   );

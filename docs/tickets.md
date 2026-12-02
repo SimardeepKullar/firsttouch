@@ -601,19 +601,19 @@ Created on GitHub Nov 9, 2026: labels, milestones, issues #1–#76 (except #3, t
 **Depends on:** T-02, T-12
 
 **Acceptance criteria**
-- [ ] One **new** migration (dev already runs the first two, so don't edit them):
+- [x] One **new** migration (dev already runs the first two, so don't edit them):
   - `groups (id, name, created_by, created_at)`
   - `group_members (group_id, player_id, role, plays, stars, position, active, created_at)`, primary key (group_id, player_id); `role`, `plays`, `stars`, `position` and `active` leave `profiles`, and their values are copied into one group for existing dev data
   - `profiles.is_dev boolean not null default false`
   - `seasons.group_id not null` (existing seasons go into that group)
-- [ ] Helpers (security definer, `set search_path`): `is_dev()`, `is_group_admin(group_id)` (an active admin of the group, or a Dev) and `is_group_member(group_id)`. `is_admin()` stays, with no arguments, meaning "a Dev or an admin of any group", only so the app can decide whether to show the Admin tab. **Policies never use `is_admin()`.**
-- [ ] Every existing policy, view and function uses the group of the row it touches (season → group, run → season → group). `my_plays()` reads Plays from the run's group. `run_roster` shows stars and the Unpaid flag only to admins of that run's group. `player_directory` reads name from `profiles` and position and Plays from `group_members`.
-- [ ] A guard trigger on `group_members` lets only the group's admins change `role`, `plays`, `stars`, `position` or `active` (it replaces `guard_profile_columns`), and refuses any change that would leave a group with no active admin.
-- [ ] `make_admin(group_id, player_id)`, `remove_admin(group_id, player_id)` and `transfer_admin(group_id, to_player_id)` are admin-only. Transfer makes the other person admin and removes the caller in one transaction.
-- [ ] `delete_my_account()` refuses with "Transfer admin first: you're the only admin of {group}." when the caller is the only admin of a group that has other active members. Settings shows that message.
-- [ ] `seed.sql` puts everyone in one group, "Brampton Weekend Football", with John, Sim and Coach as its admins.
-- [ ] pgTAP: per-group stars and Plays; an admin of group A can't read or change group B; a Dev can; the last-admin rule; make / remove / transfer admin; the delete-account guard. Every existing test file is updated for groups and passes.
-- [ ] Home, Coach's Home, Run detail (player and admin) and Settings still work unchanged. `npm run db:types` is run and committed.
+- [x] Helpers (security definer, `set search_path`): `is_dev()`, `is_group_admin(group_id)` (an active admin of the group, or a Dev) and `is_group_member(group_id)`. `is_admin()` stays, with no arguments, meaning "a Dev or an admin of any group", only so the app can decide whether to show the Admin tab. **Policies never use `is_admin()`.**
+- [x] Every existing policy, view and function uses the group of the row it touches (season → group, run → season → group). `my_plays(run_id)` reads Plays from the run's group. `run_roster` shows stars and the Unpaid flag only to admins of that run's group. `player_directory` reads name from `profiles` and position and Plays from `group_members`.
+- [x] A guard trigger on `group_members` lets only the group's admins change `role`, `plays`, `stars`, `position` or `active` (it replaces `guard_profile_columns`), and refuses any change that would leave a group with no active admin.
+- [x] `make_admin(group_id, player_id)`, `remove_admin(group_id, player_id)` and `transfer_admin(group_id, to_player_id)` are admin-only. Transfer makes the other person admin and removes the caller in one transaction.
+- [x] `delete_my_account()` refuses with "Transfer admin first: you're the only admin of {group}." when the caller is the only admin of a group that has other active members. Settings shows that message as soon as the Delete account dialog opens (from `my_sole_admin_group()`), with Delete disabled, so nobody presses Delete just to be told no.
+- [x] `seed.sql` puts everyone in one group, "Brampton Weekend Football", with John, Sim and Coach as its admins.
+- [x] pgTAP: per-group stars and Plays; an admin of group A can't read or change group B; a Dev can; the last-admin rule; make / remove / transfer admin; the delete-account guard. Every existing test file is updated for groups and passes.
+- [x] Home, Coach's Home, Run detail (player and admin) and Settings still work unchanged. `npm run db:types` is run and committed.
 
 **Learning notes**
 - Moving columns to a new table in a migration without losing data (`insert … select`, then `alter table … drop column`)
@@ -637,8 +637,10 @@ Created on GitHub Nov 9, 2026: labels, milestones, issues #1–#76 (except #3, t
   - seasons in the same group can't overlap: an exclusion constraint on `(group_id, daterange(starts_on, ends_on, '[]'))` (needs `btree_gist`), with `starts_on` and `ends_on` now required
   - `one_current_season` becomes unique on `group_id where is_current`
   - `holidays` gets `group_id`, primary key `(group_id, holiday_date)`
-- [ ] `fill_holidays(group_id, year)`, `generate_season_runs(season_id)` and `set_holiday_active(group_id, holiday_date, active)` work within one group, and `generate_season_runs` refuses an ended season (`ended_at` arrives in T-85; until then this check is skipped).
-- [ ] pgTAP: two groups each get a run on the same Saturday; overlapping seasons in one group are refused, while the same dates in two groups are fine; switching a holiday off in group A leaves group B's run; one current season per group. The T-12 season-run tests still pass after updating.
+  - `holidays.active` defaults to `false` (D6: a holiday Monday is off until a group admin switches it on)
+- [ ] `fill_holidays(group_id, year)`, `generate_season_runs(season_id)` and `set_holiday_active(group_id, holiday_date, active)` work within one group (`set_holiday_active` checks `is_group_admin(group_id)`, replacing the `is_admin()` check T-69 kept while holidays were global, S15; direct writes to `holidays` stay Dev-only), `generate_season_runs` creates runs only for switched-on holidays, and `generate_season_runs` refuses an ended season (`ended_at` arrives in T-85; until then this check is skipped).
+- [ ] pgTAP: two groups each get a run on the same Saturday; overlapping seasons in one group are refused, while the same dates in two groups are fine; switching a holiday off in group A leaves group B's run; one current season per group. The T-12 season-run tests (`07_season_runs`) are updated: a new holiday Monday is off and gets no run until switched on.
+- [ ] The app copes with someone in two groups' current seasons: `useHome` and `useMyPass` stop reading the one `seasons.is_current` row with `.maybeSingle()` (left from T-69, S17).
 - [ ] `npm run db:types` is run and committed.
 
 **Learning notes**
@@ -739,7 +741,7 @@ Created on GitHub Nov 9, 2026: labels, milestones, issues #1–#76 (except #3, t
 **Depends on:** T-85, T-08
 
 **Acceptance criteria**
-- [ ] `src/app/(app)/_layout.tsx` calls `my_season()`. Admins always get the tabs. A player active in a current or upcoming season gets the tabs; anyone else gets the Join screen, with no bottom nav. `useMe` no longer fails for someone who isn't in any group yet.
+- [ ] `src/app/(app)/_layout.tsx` calls `my_season()`. Admins always get the tabs. A player active in a current or upcoming season gets the tabs; anyone else gets the Join screen, with no bottom nav. `useMe` no longer fails for someone who isn't in any group yet, nor for someone in two groups (since T-69 `player_directory` has one `is_me` row per group, so `.single()` errors; S17). `isAdmin` ("admin of any group" since T-69) only decides the Admin tab; anything about one run or season asks about that season's group.
 - [ ] **enter:**
   - "Join a season" and its intro
   - six 56-tall boxes in two groups of three with a dash between, the active box with a 2px `brand` border
@@ -1031,17 +1033,17 @@ Created on GitHub Nov 9, 2026: labels, milestones, issues #1–#76 (except #3, t
 ### T-27 · Build the Admin · Holidays screen (#27)
 **Milestone:** RSVP loop · **Labels:** admin UI, design · **Size:** M
 
-**Summary:** List the holiday Mondays from the `holidays` table with the season each falls in and an on/off switch. Switching one off deletes its run (with a confirmation if players said yes). Switching it back on adds the run again.
+**Summary:** List the holiday Mondays from the `holidays` table with the season each falls in and an on/off switch. Holiday Mondays are off by default (decision D6), so a new one has no run; switching one on adds its run. Switching it off again deletes the run (with a confirmation if players said yes).
 
 **Spec:** Key flows › Long-weekend Mondays; Database functions (`set_holiday_active`)
 **Design:** `11-admin-holidays`
 **Depends on:** T-24, T-26 (reuses the `ConfirmDialog` built in T-20)
 
 **Acceptance criteria**
-- [ ] A back link to Runs, the title, and the note "Holiday Mondays inside a season become runs automatically."
+- [ ] A back link to Runs, the title, and the note "Switch on a holiday Monday to add a run for it." (reworded from the mockup's "become runs automatically": holidays are off by default, D6)
 - [ ] Rows read "{Mon Oct 12, 2026} · {name}" with the season name below, sorted by date from today on. *Design gap:* a date outside every season reads "Not in a season". Easter Monday never appears unless an admin adds it (the mockup's Easter Monday row is wrong; see disagreements).
 - [ ] Switching off calls `set_holiday_active(date, false)`. The row greys out and reads "Off · no run". If the run had yes RSVPs, the T-26 confirmation shows first.
-- [ ] Switching on calls `set_holiday_active(date, true)`, and the run appears in the season list.
+- [ ] Switching on calls `set_holiday_active(date, true)`, and the run appears in the season list. A holiday nobody has switched on yet reads "Off · no run" too.
 
 **Learning notes**
 - `rpc()` with named arguments
@@ -1565,12 +1567,12 @@ Created on GitHub Nov 9, 2026: labels, milestones, issues #1–#76 (except #3, t
 
 **Acceptance criteria**
 - [ ] `cron.schedule('fill-next-year-holidays', '0 11 1 12 *', …)` (11:00 UTC is 06:00 EST, and Toronto is on EST in December).
-- [ ] Running the job body by hand adds next year's dates to every group and leaves switched-off dates switched off.
+- [ ] Running the job body by hand adds next year's dates to every group, switched off (D6: holidays are off by default), and leaves every switch an admin already set as it is.
 - [ ] A failure writes to `job_errors`.
 
 **Learning notes**
 - Cron expression syntax
-- `on conflict do nothing` (why refilling never brings a switched-off date back)
+- `on conflict do nothing` (why refilling never changes a switch an admin already set)
 
 ---
 
@@ -1788,7 +1790,8 @@ Created on GitHub Nov 9, 2026: labels, milestones, issues #1–#76 (except #3, t
 
 **Acceptance criteria**
 - [ ] When there are `job_errors` rows from the last 7 days, Admin · Runs shows "{n} problems this week" with the newest few (source, time, short detail). Nothing shows when there are none.
-- [ ] Players can't see it (RLS already blocks reading `job_errors`).
+- [ ] New migration: `job_errors.group_id` (nullable, references `groups`; null for app-wide failures), filled in by every job and push that writes a row. The read policy becomes "a Dev, or an admin of that row's group" (since T-69 only a Dev reads `job_errors`, see S14). pgTAP: a group admin reads their own group's rows, not another group's or app-wide ones; a player reads none.
+- [ ] Players can't see it.
 
 **Learning notes**
 - Filtering by `created_at >= now() - interval '7 days'` with supabase-js (`.gte`)
@@ -2033,6 +2036,7 @@ Rule used: **the spec wins on behaviour and permissions, the design wins on visu
 | D3 | Seasons: the spec says an admin "creates or opens a season". The design only lets you pick Indoor/Outdoor and edit dates, with no create-season or "current season" control. Prod has no seed. | **Superseded by D5 (Nov 15, 2026).** Seasons are created in the app (Start your own runs, Admin · Seasons). | T-24, T-56 |
 | D5 | Sign-up is open, so anyone who signs in is in the season. | **Decided Nov 15, 2026:** <ul><li>**Groups** own seasons and admins; admin, Plays, stars and position are per group.</li><li>Players join a season with its 6-character **join code**, and brand-new players wait for **approval** (on by default). There's no limit on wrong codes.</li><li>Players never pick a season: Home shows every season they're in, and a **welcome popup** replaces a "You're in" screen.</li><li>A new season is **current straight away** if it has started, otherwise upcoming until a daily job flips it.</li><li>Admins can remove each other (a group always keeps one); an account can create **at most 3 groups**; admins see only their own group's players and can remove a player from the group.</li><li>Playing admins are added to each new season automatically; a hand-set **Dev** flag is admin everywhere.</li></ul> | T-69, T-81–T-93, T-21–T-24, T-35, T-36, T-49, T-52, T-56, T-64, T-76 |
 | D4 | V2 Home adds a **notification bell** with a green unread dot ("Notifications, 1 new"). The spec has push notifications only, with no in-app list of past messages to be "unread". | **Decided:** remove the bell. Notifications are push only (as the spec says), with no in-app list, so there's nothing for a bell to open. Turning notifications on and off stays in Settings. | T-14 |
+| D6 | Holiday Mondays: the spec and T-12 make every computed holiday Monday a run unless an admin switches it off, though the group skips many of them. | **Decided Nov 27, 2026:** a holiday Monday is **off by default**; a group admin switches it on, which creates its run, and any run can still be deleted. Spec updated (Long-weekend Mondays, `holidays.active default false`). Not built in T-69 (holidays are global until T-84); T-84 builds it and changes test 07. | T-84, T-27, T-49 |
 
 ### Spec vs design, resolved
 
@@ -2084,7 +2088,12 @@ Rule used: **the spec wins on behaviour and permissions, the design wins on visu
 | S7 | spec Email sign-in | Passwords "at least 8 characters". `supabase/config.toml` has `minimum_password_length = 6`. | Set it to 8. (T-59) |
 | S8 | spec Live updates | Realtime is only on `rsvps`, but the spec says players see team moves "at once". | Add `team_assignments` and `runs` to the publication. (T-42) |
 | S9 | spec Edge Functions / pg_net | The cron jobs and `publish_teams` must call Edge Functions with the service key; the spec doesn't say where that key lives in the database. | Supabase Vault, set per environment, never in a migration. (T-35, T-55) |
-| S10 | spec Access control › Admins | Nothing stops the last admin from demoting themselves. | Block demoting yourself, in the UI and the guard trigger. (T-23) |
+| S10 | spec Access control › Admins | Nothing stops the last admin from demoting themselves. | Superseded in T-69: the `group_members` guard refuses any change that leaves a group with no active admin (stepping down is fine while another admin remains). T-23 builds the UI. |
 | S11 | privacy.md | "Effective date: [date]" is a placeholder. | Filled in at launch. (T-66) |
 | S12 | seed.sql | No runs, RSVPs, passes or teams, so screens would be empty locally. | T-13. |
-| S13 | spec Privacy › Account deletion | `delete_my_account` lets any admin delete their own account, including the last admin (S10 only covers demoting yourself). | Not built in T-20. Decide in T-23 whether the function should refuse for the last admin. |
+| S13 | spec Privacy › Account deletion | `delete_my_account` lets any admin delete their own account, including the last admin (S10 only covers demoting yourself). | **Resolved in T-69:** `delete_my_account` refuses with "Transfer admin first: you're the only admin of {group}." while the caller is a group's only active admin and it has other active members; Settings shows that message. |
+| S14 | spec Monitoring | `job_errors` rows have no group, so a group admin can't be limited to their own group's failures. | Since T-69 only a Dev reads `job_errors`. T-58 adds `job_errors.group_id` and lets each group's admins read their own rows. |
+| S15 | spec Long-weekend Mondays | Holidays are per group in the spec, but stay one global list until T-84. | In T-69 direct writes to `holidays` are Dev-only, and `set_holiday_active` keeps an `is_admin()` ("admin of any group") check as the one flagged exception; its run changes only touch seasons of groups the caller administers. T-84 replaces it with `is_group_admin(group_id)`. |
+| S16 | spec Access control | Interim rules between T-69 and T-85. | `my_plays()` became `my_plays(run_id)` (Plays is per group). `is_group_member(group_id)` means "an active `group_members` row, or a Dev" until T-85 swaps it for season membership. New sign-ups get no `group_members` row until T-85. A group's admins read its players' `profiles` and `push_subscriptions`; nobody updates `profiles` directly (names go through `update_my_name()`). |
+| S17 | app, two groups | The app still assumes one group: `useMe` calls `.single()` on `player_directory` (someone in two groups has two `is_me` rows), `isAdmin` means "admin of any group" (the UI could show admin controls on another group's run; the data stays hidden because `run_roster` returns null stars there), and `useHome`/`useMyPass` read the one `is_current` season with `.maybeSingle()`. | Left for later: `useMe` and `isAdmin` in T-81, the current-season reads in T-84. Harmless while there is one group. |
+| S18 | spec Access control › Admins | "A group always keeps an admin": checked by a deferred constraint trigger or a plain row trigger? | T-69: a `before update` row trigger refuses, straight away, any change that leaves a group with no active admin, for everyone including a Dev (it locks the group row so two admins stepping down at once can't both pass). So `transfer_admin` promotes the new admin before demoting the caller. |

@@ -5,10 +5,13 @@
 create temporary table seed_ctx on commit drop as
   select (now() at time zone 'America/Toronto')::date as today;
 
+-- The group. Everyone below belongs to it; the members are added once the users exist.
+insert into groups (name) values ('Brampton Weekend Football');
+
 -- Seasons. Dates are relative to today (not the real season dates): the indoor
 -- season started 8 weeks ago and ends in 20 weeks; outdoor follows it.
-insert into seasons (name, type, starts_on, ends_on, default_location, default_start_time, is_current)
-select v.name, v.type::season_type, v.starts_on, v.ends_on, v.loc, v.t::time, v.cur
+insert into seasons (group_id, name, type, starts_on, ends_on, default_location, default_start_time, is_current)
+select (select id from groups), v.name, v.type::season_type, v.starts_on, v.ends_on, v.loc, v.t::time, v.cur
 from seed_ctx c, lateral (values
   ('Indoor 2026-27', 'indoor',  c.today - 56,  c.today + 140,
    '7855 Finch Ave W, Brampton, ON L6T 0B2', '06:30', true),
@@ -81,14 +84,16 @@ select
   'email', now(), now(), now()
 from auth.users u;
 
--- Roles, plays, stars and position (no signed-in user, so the column guard allows it)
-update profiles p
-   set role     = case when s.is_admin then 'admin'::user_role else 'player'::user_role end,
-       plays    = s.plays,
-       stars    = s.stars,
-       position = s.position
+-- Everyone is a member of the group, with their role, plays, stars and position
+-- there. John, Sim and Coach are its admins; John created it.
+insert into group_members (group_id, player_id, role, plays, stars, position)
+select (select id from groups), p.id,
+       case when s.is_admin then 'admin'::user_role else 'player'::user_role end,
+       s.plays, s.stars, s.position
   from seed_users s
- where p.email = s.email;
+  join profiles p on p.email = s.email;
+
+update groups set created_by = (select id from profiles where email = 'john@example.com');
 
 -- =============================================================================
 -- Runs, RSVPs, passes and teams
@@ -176,9 +181,10 @@ select run_id, player_id,
        (rn / 3 + 1)::smallint
   from (
     select sr.id as run_id, p.id as player_id,
-           (row_number() over (order by p.stars desc, p.full_name) - 1)::int as rn
+           (row_number() over (order by gm.stars desc, p.full_name) - 1)::int as rn
       from seed_runs sr
       join rsvps v on v.run_id = sr.id and v.going
-      join profiles p on p.id = v.player_id and p.plays
+      join profiles p on p.id = v.player_id
+      join group_members gm on gm.player_id = p.id and gm.plays
      where sr.kind = 'published'
   ) ranked;

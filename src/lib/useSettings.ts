@@ -102,3 +102,20 @@ export function useDeleteAccount() {
     },
   });
 }
+
+/** The group where you're the only admin (so deleting your account would be refused),
+ *  or null. Asked fresh each time the Delete account dialog opens (`enabled`). */
+export function useSoleAdminGroup(enabled: boolean) {
+  const { session } = useAuth();
+  const userId = session?.user.id;
+  return useQuery({
+    queryKey: ['sole-admin-group', userId],
+    enabled: enabled && !!userId,
+    staleTime: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('my_sole_admin_group');
+      if (error) throw error;
+      return data;
+    },
+  });
+}

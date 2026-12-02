@@ -2,7 +2,7 @@
 -- profile named from Google's full_name, falling back to name, then the email
 -- prefix, then 'Player'.
 begin;
-select plan(5);
+select plan(6);
 
 select tests.create_user('00000000-0000-0000-0000-000000000f01', 'gina@test.local', '{"full_name":"  Gina Full  ","name":"Gina Name"}');
 select tests.create_user('00000000-0000-0000-0000-000000000f02', 'hal@test.local',  '{"full_name":"   ","name":"Hal Name"}');
@@ -29,10 +29,15 @@ select is(
   'Player',
   'falls back to Player when there is no name and no email'
 );
-select results_eq(
-  $$select email, role::text, plays, stars, position::text from profiles where id = '00000000-0000-0000-0000-000000000f01'$$,
-  $$values ('gina@test.local', 'player', true, 3::smallint, 'attack')$$,
-  'new profile gets the email and the defaults: player, plays, 3 stars, attack'
+select is(
+  (select email from profiles where id = '00000000-0000-0000-0000-000000000f01'),
+  'gina@test.local',
+  'new profile gets the email'
+);
+select is(
+  (select count(*)::int from group_members where player_id = '00000000-0000-0000-0000-000000000f01'),
+  0,
+  'a new sign-up is in no group yet (T-85 adds them when they join)'
 );
 
 select * from finish();

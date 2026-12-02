@@ -5,7 +5,7 @@
 --   e2 Player Two  player, 5 stars, has not paid
 --   e3 Player Three player
 begin;
-select plan(27);
+select plan(26);
 
 -- ---------------------------------------------------------------------------
 -- Set-up, as the database owner
@@ -14,11 +14,16 @@ select tests.create_user('00000000-0000-0000-0000-0000000000e1', 'coach@test.loc
 select tests.create_user('00000000-0000-0000-0000-0000000000e2', 'two@test.local',   '{"full_name":"Player Two"}');
 select tests.create_user('00000000-0000-0000-0000-0000000000e3', 'three@test.local', '{"full_name":"Player Three"}');
 
-update profiles set role = 'admin', plays = false where id = '00000000-0000-0000-0000-0000000000e1';
-update profiles set stars = 5                     where id = '00000000-0000-0000-0000-0000000000e2';
+insert into groups (id, name) values ('00000000-0000-0000-0000-0000000000aa', 'Test group');
 
-insert into seasons (id, name, type, default_location, default_start_time)
-values ('00000000-0000-0000-0000-0000000000f1', 'Test season', 'indoor', 'Test field', '07:00');
+insert into group_members (group_id, player_id, role, plays, stars) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000e1', 'admin',  false, 3),
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000e2', 'player', true,  5),
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000e3', 'player', true,  3);
+
+
+insert into seasons (id, group_id, name, type, default_location, default_start_time)
+values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000aa', 'Test season', 'indoor', 'Test field', '07:00');
 
 insert into runs (id, season_id, run_date, start_time, location, status) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000f1', '2030-07-06', '07:00', 'Test field', 'open'),       -- open, before lock
@@ -64,18 +69,14 @@ select is(
   3,
   'admin can read profiles'
 );
-select isnt_empty(
-  $$update profiles set stars = 2, position = 'defend' where id = '00000000-0000-0000-0000-0000000000e2' returning id$$,
-  'admin can update a player''s stars and position'
-);
 
 -- ---------------------------------------------------------------------------
 -- seasons
 -- ---------------------------------------------------------------------------
 select isnt_empty($$select 1 from seasons where id = '00000000-0000-0000-0000-0000000000f1'$$, 'admin can read seasons');
 select lives_ok(
-  $$insert into seasons (id, name, type, default_location, default_start_time)
-    values ('00000000-0000-0000-0000-0000000000f2', 'Another season', 'outdoor', 'x', '07:00')$$,
+  $$insert into seasons (id, group_id, name, type, default_location, default_start_time)
+    values ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000aa', 'Another season', 'outdoor', 'x', '07:00')$$,
   'admin can insert seasons'
 );
 select isnt_empty($$update seasons set name = 'Renamed' where id = '00000000-0000-0000-0000-0000000000f1' returning id$$, 'admin can update seasons');
@@ -97,9 +98,9 @@ select isnt_empty($$delete from runs where id = '00000000-0000-0000-0000-0000000
 -- holidays
 -- ---------------------------------------------------------------------------
 select isnt_empty($$select 1 from holidays where holiday_date = '2030-10-14'$$, 'admin can read holidays');
-select lives_ok($$insert into holidays (holiday_date, name) values ('2030-11-11', 'Test holiday')$$, 'admin can insert holidays');
-select isnt_empty($$update holidays set active = false where holiday_date = '2030-10-14' returning holiday_date$$, 'admin can update holidays');
-select isnt_empty($$delete from holidays where holiday_date = '2030-11-11' returning holiday_date$$, 'admin can delete holidays');
+select throws_ok($$insert into holidays (holiday_date, name) values ('2030-11-11', 'Test holiday')$$, '42501', null, 'a group admin cannot insert holidays directly');
+select is_empty($$update holidays set active = false where holiday_date = '2030-10-14' returning holiday_date$$, 'a group admin cannot update holidays directly');
+select is_empty($$delete from holidays where holiday_date = '2030-10-14' returning holiday_date$$, 'a group admin cannot delete holidays directly');
 
 -- ---------------------------------------------------------------------------
 -- season_passes
@@ -154,7 +155,7 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 -- job_errors and push_subscriptions
 -- ---------------------------------------------------------------------------
-select isnt_empty($$select 1 from job_errors where detail = 'admin test error'$$, 'admin can read job_errors');
+select is_empty($$select 1 from job_errors where detail = 'admin test error'$$, 'a group admin cannot read job_errors');
 select results_eq(
   $$select player_id from push_subscriptions
      where player_id in ('00000000-0000-0000-0000-0000000000e2', '00000000-0000-0000-0000-0000000000e3')

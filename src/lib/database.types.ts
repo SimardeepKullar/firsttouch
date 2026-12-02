@@ -23,7 +23,65 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "holidays": {
+            "group_members": {
+                  Row: {
+                    "active": boolean,"created_at": string,"group_id": string,"player_id": string,"plays": boolean,"position": Database["public"]['Enums']["position"],"role": Database["public"]['Enums']["user_role"],"stars": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"created_at"?: string,"group_id": string,"player_id": string,"plays"?: boolean,"position"?: Database["public"]['Enums']["position"],"role"?: Database["public"]['Enums']["user_role"],"stars"?: number
+                  }
+                  Update: {
+                    "active"?: boolean,"created_at"?: string,"group_id"?: string,"player_id"?: string,"plays"?: boolean,"position"?: Database["public"]['Enums']["position"],"role"?: Database["public"]['Enums']["user_role"],"stars"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "group_members_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_members_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "player_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_members_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"groups": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "groups_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "player_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "groups_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"holidays": {
                   Row: {
                     "active": boolean,"holiday_date": string,"name": string
                   }
@@ -79,14 +137,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "active": boolean,"created_at": string,"email": string,"full_name": string,"id": string,"plays": boolean,"position": Database["public"]['Enums']["position"],"role": Database["public"]['Enums']["user_role"],"stars": number
+                    "created_at": string,"email": string,"full_name": string,"id": string,"is_dev": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"email": string,"full_name": string,"id": string,"plays"?: boolean,"position"?: Database["public"]['Enums']["position"],"role"?: Database["public"]['Enums']["user_role"],"stars"?: number
+                    "created_at"?: string,"email": string,"full_name": string,"id": string,"is_dev"?: boolean
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"plays"?: boolean,"position"?: Database["public"]['Enums']["position"],"role"?: Database["public"]['Enums']["user_role"],"stars"?: number
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_dev"?: boolean
                   }
                   Relationships: [
                     
@@ -215,17 +273,23 @@ isOneToOne: false
                   ]
                 },"seasons": {
                   Row: {
-                    "default_location": string,"default_start_time": string,"ends_on": string | null,"id": string,"is_current": boolean,"name": string,"pass_price_cents": number,"starts_on": string | null,"type": Database["public"]['Enums']["season_type"]
+                    "default_location": string,"default_start_time": string,"ends_on": string | null,"group_id": string,"id": string,"is_current": boolean,"name": string,"pass_price_cents": number,"starts_on": string | null,"type": Database["public"]['Enums']["season_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "default_location": string,"default_start_time": string,"ends_on"?: string | null,"id"?: string,"is_current"?: boolean,"name": string,"pass_price_cents"?: number,"starts_on"?: string | null,"type": Database["public"]['Enums']["season_type"]
+                    "default_location": string,"default_start_time": string,"ends_on"?: string | null,"group_id": string,"id"?: string,"is_current"?: boolean,"name": string,"pass_price_cents"?: number,"starts_on"?: string | null,"type": Database["public"]['Enums']["season_type"]
                   }
                   Update: {
-                    "default_location"?: string,"default_start_time"?: string,"ends_on"?: string | null,"id"?: string,"is_current"?: boolean,"name"?: string,"pass_price_cents"?: number,"starts_on"?: string | null,"type"?: Database["public"]['Enums']["season_type"]
+                    "default_location"?: string,"default_start_time"?: string,"ends_on"?: string | null,"group_id"?: string,"id"?: string,"is_current"?: boolean,"name"?: string,"pass_price_cents"?: number,"starts_on"?: string | null,"type"?: Database["public"]['Enums']["season_type"]
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "seasons_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"team_assignments": {
                   Row: {
@@ -264,17 +328,17 @@ isOneToOne: false
           Views: {
             "player_directory": {
                   Row: {
-                    "full_name": string,"id": string,"is_me": boolean | null,"plays": boolean,"position": Database["public"]['Enums']["position"]
+                    "full_name": string,"group_id": string,"id": string,"is_me": boolean | null,"plays": boolean,"position": Database["public"]['Enums']["position"]
                   }
                   ComputedFields: never
-                  Insert: {
-                           "full_name"?: string | null,"id"?: string | null,"is_me"?: never,"plays"?: boolean | null,"position"?: Database["public"]['Enums']["position"] | null
-                         }
-                        Update: {
-                           "full_name"?: string | null,"id"?: string | null,"is_me"?: never,"plays"?: boolean | null,"position"?: Database["public"]['Enums']["position"] | null
-                         }
-                        Relationships: [
-                    
+                  Relationships: [
+                    {
+      foreignKeyName: "group_members_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"run_roster": {
                   Row: {
@@ -317,8 +381,26 @@ isOneToOne: false
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
-"my_plays":
+"is_admin_of_player":
+{ Args: { "pid": string }; Returns: boolean
+                           },
+"is_dev":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_group_admin":
+{ Args: { "gid": string }; Returns: boolean
+                           },
+"is_group_member":
+{ Args: { "gid": string }; Returns: boolean
+                           },
+"make_admin":
+{ Args: { "group_id": string,"player_id": string }; Returns: undefined
+                           },
+"my_plays":
+{ Args: { "rid": string }; Returns: boolean
+                           },
+"my_sole_admin_group":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "nth_monday":
 { Args: { "m": number,"n": number,"y": number }; Returns: string
@@ -328,11 +410,20 @@ isOneToOne: false
               "holiday_date": string,"name": string
             }[]
                            },
+"player_plays_in_run":
+{ Args: { "pid": string,"rid": string }; Returns: boolean
+                           },
+"remove_admin":
+{ Args: { "group_id": string,"player_id": string }; Returns: undefined
+                           },
 "run_lock_at":
 { Args: { "r": Omit<Database["public"]['Tables']["runs"]['Row'], Database["public"]['Tables']["runs"]['ComputedFields']> }; Returns: string
                            },
 "set_holiday_active":
 { Args: { "active": boolean,"holiday_date": string }; Returns: undefined
+                           },
+"transfer_admin":
+{ Args: { "group_id": string,"to_player_id": string }; Returns: undefined
                            },
 "update_my_name":
 { Args: { "new_name": string }; Returns: undefined

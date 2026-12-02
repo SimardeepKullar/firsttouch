@@ -8,7 +8,7 @@
 -- Runs use 2030 dates (still open) and a 2020 date (already locked), so they
 -- never clash with seed.sql's runs.
 begin;
-select plan(45);
+select plan(37);
 
 -- ---------------------------------------------------------------------------
 -- Set-up, as the database owner (RLS doesn't apply to the owner)
@@ -18,11 +18,16 @@ select tests.create_user('00000000-0000-0000-0000-0000000000b2', 'two@test.local
 select tests.create_user('00000000-0000-0000-0000-0000000000b3', 'watcher@test.local', '{"full_name":"Watcher"}');
 select tests.create_user('00000000-0000-0000-0000-0000000000b4', 'leaver@test.local',  '{"full_name":"Leaver"}');
 
-update profiles set plays = false where id = '00000000-0000-0000-0000-0000000000b3';
-update profiles set stars = 4     where id = '00000000-0000-0000-0000-0000000000b2';
+insert into groups (id, name) values ('00000000-0000-0000-0000-0000000000aa', 'Test group');
 
-insert into seasons (id, name, type, default_location, default_start_time)
-values ('00000000-0000-0000-0000-0000000000c1', 'Test season', 'indoor', 'Test field', '07:00');
+insert into group_members (group_id, player_id, plays, stars) values
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b1', true,  3),
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b2', true,  4),
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b3', false, 3),
+  ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b4', true,  3);
+
+insert into seasons (id, group_id, name, type, default_location, default_start_time)
+values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000aa', 'Test season', 'indoor', 'Test field', '07:00');
 
 insert into runs (id, season_id, run_date, start_time, location, status) values
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1', '2030-06-01', '07:00', 'Test field', 'open'),      -- open, before lock
@@ -82,27 +87,8 @@ select results_eq(
   'run_roster shows stars and flag_unpaid as null to a player'
 );
 
--- ---------------------------------------------------------------------------
--- A player can't change their own role, plays, stars or position.
--- First line of defence: RLS lets a player update no profile rows at all,
--- so the update silently changes nothing.
--- ---------------------------------------------------------------------------
-select is_empty($$update profiles set role = 'admin'      where id = '00000000-0000-0000-0000-0000000000b1' returning id$$, 'player cannot change own role');
-select is_empty($$update profiles set plays = false       where id = '00000000-0000-0000-0000-0000000000b1' returning id$$, 'player cannot change own plays');
-select is_empty($$update profiles set stars = 5           where id = '00000000-0000-0000-0000-0000000000b1' returning id$$, 'player cannot change own stars');
-select is_empty($$update profiles set position = 'defend' where id = '00000000-0000-0000-0000-0000000000b1' returning id$$, 'player cannot change own position');
-
--- Second line of defence: guard_profile_columns. It fires when an update gets
--- past RLS (for example inside a security-definer function) while a non-admin
--- is signed in. To reach it, run the update as the owner (skips RLS) while the
--- player's claims are still set.
-reset role;
-select throws_ok($$update profiles set role = 'admin'      where id = '00000000-0000-0000-0000-0000000000b1'$$, '42501', null, 'guard blocks a role change by a signed-in player');
-select throws_ok($$update profiles set plays = false       where id = '00000000-0000-0000-0000-0000000000b1'$$, '42501', null, 'guard blocks a plays change by a signed-in player');
-select throws_ok($$update profiles set stars = 5           where id = '00000000-0000-0000-0000-0000000000b1'$$, '42501', null, 'guard blocks a stars change by a signed-in player');
-select throws_ok($$update profiles set position = 'defend' where id = '00000000-0000-0000-0000-0000000000b1'$$, '42501', null, 'guard blocks a position change by a signed-in player');
-
 -- update_my_name
+reset role;
 select tests.act_as('00000000-0000-0000-0000-0000000000b1');
 select lives_ok($$select update_my_name('  New Name  ')$$, 'update_my_name works');
 select is((select full_name from player_directory where is_me), 'New Name', 'update_my_name trims the name');
