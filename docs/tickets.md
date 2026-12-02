@@ -613,7 +613,7 @@ Created on GitHub Nov 9, 2026: labels, milestones, issues #1–#76 (except #3, t
 - [x] `delete_my_account()` refuses with "Transfer admin first: you're the only admin of {group}." when the caller is the only admin of a group that has other active members. Settings shows that message as soon as the Delete account dialog opens (from `my_sole_admin_group()`), with Delete disabled, so nobody presses Delete just to be told no.
 - [x] `seed.sql` puts everyone in one group, "Brampton Weekend Football", with John, Sim and Coach as its admins.
 - [x] pgTAP: per-group stars and Plays; an admin of group A can't read or change group B; a Dev can; the last-admin rule; make / remove / transfer admin; the delete-account guard. Every existing test file is updated for groups and passes.
-- [ ] Home, Coach's Home, Run detail (player and admin) and Settings still work unchanged. `npm run db:types` is run and committed.
+- [x] Home, Coach's Home, Run detail (player and admin) and Settings still work unchanged. `npm run db:types` is run and committed.
 
 **Learning notes**
 - Moving columns to a new table in a migration without losing data (`insert … select`, then `alter table … drop column`)
