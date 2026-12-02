@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from './auth';
 import { holidayNamesByDate, rosterByRun, type HomeRun } from './homeRuns';
-import { allSeasonsPaid, fetchMyCurrentSeasons, joinSeasonNames } from './mySeasons';
+import { fetchMyCurrentSeasons } from './mySeasons';
+import { allSeasonsPaid, joinSeasonNames } from './seasonSummary';
 import { supabase } from './supabase';
 import { MAX_STACK_AVATARS } from './display';
 import { torontoDate } from './torontoTime';

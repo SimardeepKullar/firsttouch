@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
-import { allSeasonsPaid, fetchMyCurrentSeasons } from './mySeasons';
+import { fetchMyCurrentSeasons } from './mySeasons';
+import { allSeasonsPaid } from './seasonSummary';
 import { supabase } from './supabase';
 import type { ThemeMode } from './themeMode';
 

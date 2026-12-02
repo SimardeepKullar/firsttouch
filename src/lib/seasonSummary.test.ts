@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allSeasonsPaid, joinSeasonNames } from './mySeasons';
+import { allSeasonsPaid, joinSeasonNames } from './seasonSummary';
 
 describe('joinSeasonNames', () => {
   it('is null with no seasons', () => expect(joinSeasonNames([])).toBeNull());
