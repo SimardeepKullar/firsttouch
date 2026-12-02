@@ -24,10 +24,10 @@ select throws_ok($$select is_admin()$$,                          '42501', null, 
 select throws_ok($$select my_plays(gen_random_uuid())$$,         '42501', null, 'anon cannot call my_plays()');
 select throws_ok($$select run_lock_at(null::runs)$$,             '42501', null, 'anon cannot call run_lock_at()');
 select throws_ok($$select generate_season_runs(gen_random_uuid())$$, '42501', null, 'anon cannot call generate_season_runs()');
-select throws_ok($$select set_holiday_active(current_date, true)$$,  '42501', null, 'anon cannot call set_holiday_active()');
+select throws_ok($$select set_holiday_active('00000000-0000-0000-0000-000000000000', current_date, true)$$,  '42501', null, 'anon cannot call set_holiday_active()');
 select throws_ok($$select update_my_name('Hacker')$$,            '42501', null, 'anon cannot call update_my_name()');
 select throws_ok($$select delete_my_account()$$,                 '42501', null, 'anon cannot call delete_my_account()');
-select throws_ok($$select fill_holidays(2027)$$,                 '42501', null, 'anon cannot call fill_holidays()');
+select throws_ok($$select fill_holidays('00000000-0000-0000-0000-000000000000', 2027)$$,                 '42501', null, 'anon cannot call fill_holidays()');
 select throws_ok($$select nth_monday(2027, 2, 3)$$,              '42501', null, 'anon cannot call nth_monday()');
 select throws_ok($$select * from ontario_monday_holidays(2027)$$, '42501', null, 'anon cannot call ontario_monday_holidays()');
 

@@ -19,8 +19,13 @@ from seed_ctx c, lateral (values
    '32 Kennedy Rd N, Brampton, ON L6V 1X4',  '07:00', false)
 ) v(name, type, starts_on, ends_on, loc, t, cur);
 
--- Holiday Mondays
-select fill_holidays(y) from generate_series(2026, 2028) y;
+-- Holiday Mondays: each group has its own list. They arrive switched off (D6), so switch
+-- on the ones inside the indoor season to give the screens some holiday runs.
+select fill_holidays(g.id, y) from groups g, generate_series(2026, 2028) y;
+update holidays h set active = true
+from seasons s
+where s.group_id = h.group_id and s.type = 'indoor'
+  and h.holiday_date between s.starts_on and s.ends_on;
 
 -- Test users. Inserting into auth.users fires handle_new_user(), which creates
 -- the profiles. Password for all of them is "password123" (local only).

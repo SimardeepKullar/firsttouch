@@ -18,8 +18,8 @@ select tests.create_user('00000000-0000-0000-0000-0000000000c5', 'm5@test.local'
 
 insert into groups (id, name) values ('00000000-0000-0000-0000-0000000000aa', 'Test group');
 
-insert into seasons (id, group_id, name, type, default_location, default_start_time)
-values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000aa', 'Morning season', 'indoor', 'Test field', '06:30');
+insert into seasons (id, group_id, name, type, starts_on, ends_on, default_location, default_start_time)
+values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000aa', 'Morning season', 'indoor', '2030-01-01', '2030-12-31', 'Test field', '06:30');
 
 insert into runs (id, season_id, run_date, start_time, location)
 values ('00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000000f1', '2027-07-10', '06:30', 'x');

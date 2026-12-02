@@ -22,15 +22,15 @@ insert into group_members (group_id, player_id, role, plays, stars) values
   ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000e3', 'player', true,  3);
 
 
-insert into seasons (id, group_id, name, type, default_location, default_start_time)
-values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000aa', 'Test season', 'indoor', 'Test field', '07:00');
+insert into seasons (id, group_id, name, type, starts_on, ends_on, default_location, default_start_time)
+values ('00000000-0000-0000-0000-0000000000f1', '00000000-0000-0000-0000-0000000000aa', 'Test season', 'indoor', '2030-01-01', '2030-12-31', 'Test field', '07:00');
 
 insert into runs (id, season_id, run_date, start_time, location, status) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000f1', '2030-07-06', '07:00', 'Test field', 'open'),       -- open, before lock
   ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000f1', '2020-07-04', '07:00', 'Test field', 'open'),       -- lock time has passed
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000f1', '2030-07-13', '07:00', 'Test field', 'published');
 
-insert into holidays (holiday_date, name) values ('2030-10-14', 'Test Thanksgiving');
+insert into holidays (group_id, holiday_date, name) values ('00000000-0000-0000-0000-0000000000aa', '2030-10-14', 'Test Thanksgiving');
 
 insert into rsvps (run_id, player_id, going) values
   ('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000000e2', true);
@@ -75,8 +75,8 @@ select is(
 -- ---------------------------------------------------------------------------
 select isnt_empty($$select 1 from seasons where id = '00000000-0000-0000-0000-0000000000f1'$$, 'admin can read seasons');
 select lives_ok(
-  $$insert into seasons (id, group_id, name, type, default_location, default_start_time)
-    values ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000aa', 'Another season', 'outdoor', 'x', '07:00')$$,
+  $$insert into seasons (id, group_id, name, type, starts_on, ends_on, default_location, default_start_time)
+    values ('00000000-0000-0000-0000-0000000000f2', '00000000-0000-0000-0000-0000000000aa', 'Another season', 'outdoor', '2031-01-01', '2031-12-31', 'x', '07:00')$$,
   'admin can insert seasons'
 );
 select isnt_empty($$update seasons set name = 'Renamed' where id = '00000000-0000-0000-0000-0000000000f1' returning id$$, 'admin can update seasons');
@@ -98,7 +98,7 @@ select isnt_empty($$delete from runs where id = '00000000-0000-0000-0000-0000000
 -- holidays
 -- ---------------------------------------------------------------------------
 select isnt_empty($$select 1 from holidays where holiday_date = '2030-10-14'$$, 'admin can read holidays');
-select throws_ok($$insert into holidays (holiday_date, name) values ('2030-11-11', 'Test holiday')$$, '42501', null, 'a group admin cannot insert holidays directly');
+select throws_ok($$insert into holidays (group_id, holiday_date, name) values ('00000000-0000-0000-0000-0000000000aa', '2030-11-11', 'Test holiday')$$, '42501', null, 'a group admin cannot insert holidays directly');
 select is_empty($$update holidays set active = false where holiday_date = '2030-10-14' returning holiday_date$$, 'a group admin cannot update holidays directly');
 select is_empty($$delete from holidays where holiday_date = '2030-10-14' returning holiday_date$$, 'a group admin cannot delete holidays directly');
 
