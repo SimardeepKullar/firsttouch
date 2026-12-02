@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from './auth';
+import { allSeasonsPaid, fetchMyCurrentSeasons } from './mySeasons';
 import { supabase } from './supabase';
 import type { ThemeMode } from './themeMode';
 
@@ -57,18 +58,17 @@ export function useMyPass() {
     enabled: !!userId,
     queryFn: async (): Promise<{ paid: boolean } | null> => {
       if (!userId) throw new Error('Not signed in.');
-      const season = await supabase.from('seasons').select('id').eq('is_current', true).maybeSingle();
-      if (season.error) throw season.error;
-      if (!season.data) return null;
+      // One current season per group, and I may be in two groups: paid means paid for all of them.
+      const seasons = await fetchMyCurrentSeasons();
+      if (seasons.length === 0) return null;
 
-      const pass = await supabase
+      const passes = await supabase
         .from('season_passes')
-        .select('paid')
-        .eq('season_id', season.data.id)
-        .eq('player_id', userId)
-        .maybeSingle();
-      if (pass.error) throw pass.error;
-      return { paid: pass.data?.paid ?? false };
+        .select('season_id, paid')
+        .in('season_id', seasons.map((s) => s.id))
+        .eq('player_id', userId);
+      if (passes.error) throw passes.error;
+      return { paid: allSeasonsPaid(seasons.map((s) => s.id), passes.data) };
     },
   });
 }
