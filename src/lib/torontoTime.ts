@@ -69,7 +69,7 @@ export function addressLines(address: string): [string, string] {
 
 /** "Indoor 2026-27" -> "Indoor 2026–27" (en dash, as in the mockup). */
 export function seasonLabel(name: string): string {
-  return name.replace(/(\d{4})-(\d{2})\b/, '$1–$2');
+  return name.replace(/(\d{4})-(\d{2})\b/g, '$1–$2');
 }
 
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];

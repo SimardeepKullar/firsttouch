@@ -402,12 +402,13 @@ language sql immutable as $$
   ) v(d, label);
 $$;
 
--- add a year's dates without touching ones admins already edited
-create function fill_holidays(y int) returns void
+-- add a year's dates to one group without touching ones its admins already edited.
+-- Internal: the app can't call it; generate_season_runs and the yearly job do.
+create function fill_holidays(group_id uuid, y int) returns void
 language sql as $$
-  insert into holidays (holiday_date, name)
-  select holiday_date, name from ontario_monday_holidays(y)
-  on conflict (holiday_date) do nothing;
+  insert into holidays (group_id, holiday_date, name)
+  select fill_holidays.group_id, holiday_date, name from ontario_monday_holidays(y)
+  on conflict on constraint holidays_pkey do nothing;
 $$;
 ```
 

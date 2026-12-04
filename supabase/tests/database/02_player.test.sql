@@ -26,8 +26,8 @@ insert into group_members (group_id, player_id, plays, stars) values
   ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b3', false, 3),
   ('00000000-0000-0000-0000-0000000000aa', '00000000-0000-0000-0000-0000000000b4', true,  3);
 
-insert into seasons (id, group_id, name, type, default_location, default_start_time)
-values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000aa', 'Test season', 'indoor', 'Test field', '07:00');
+insert into seasons (id, group_id, name, type, starts_on, ends_on, default_location, default_start_time)
+values ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000aa', 'Test season', 'indoor', '2030-01-01', '2030-12-31', 'Test field', '07:00');
 
 insert into runs (id, season_id, run_date, start_time, location, status) values
   ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000c1', '2030-06-01', '07:00', 'Test field', 'open'),      -- open, before lock
@@ -35,7 +35,7 @@ insert into runs (id, season_id, run_date, start_time, location, status) values
   ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000c1', '2030-06-08', '07:00', 'Test field', 'locked'),    -- not open
   ('00000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000c1', '2030-06-15', '07:00', 'Test field', 'published');  -- teams published
 
-insert into holidays (holiday_date, name) values ('2030-09-02', 'Test Labour Day');
+insert into holidays (group_id, holiday_date, name) values ('00000000-0000-0000-0000-0000000000aa', '2030-09-02', 'Test Labour Day');
 
 insert into rsvps (run_id, player_id, going) values
   ('00000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000b2', true),
@@ -187,20 +187,20 @@ select is_empty($$update runs set location = 'x' where id = '00000000-0000-0000-
 select is_empty($$delete from runs where id = '00000000-0000-0000-0000-0000000000d1' returning id$$, 'player cannot delete runs');
 
 select throws_ok(
-  $$insert into seasons (name, type, default_location, default_start_time) values ('x', 'indoor', 'x', '07:00')$$,
+  $$insert into seasons (name, type, starts_on, ends_on, default_location, default_start_time) values ('x', 'indoor', '2030-01-01', '2030-12-31', 'x', '07:00')$$,
   '42501', null, 'player cannot insert seasons'
 );
 select is_empty($$update seasons set name = 'x' where id = '00000000-0000-0000-0000-0000000000c1' returning id$$, 'player cannot update seasons');
 select is_empty($$delete from seasons where id = '00000000-0000-0000-0000-0000000000c1' returning id$$, 'player cannot delete seasons');
 
 select throws_ok(
-  $$insert into holidays (holiday_date, name) values ('2030-10-14', 'x')$$,
+  $$insert into holidays (group_id, holiday_date, name) values ('00000000-0000-0000-0000-0000000000aa', '2030-10-14', 'x')$$,
   '42501', null, 'player cannot insert holidays'
 );
 select is_empty($$update holidays set name = 'x' where holiday_date = '2030-09-02' returning holiday_date$$, 'player cannot update holidays');
 select is_empty($$delete from holidays where holiday_date = '2030-09-02' returning holiday_date$$, 'player cannot delete holidays');
 
-select throws_ok($$select set_holiday_active('2030-09-02', false)$$, '42501', 'admin only', 'set_holiday_active raises "admin only" for a player');
+select throws_ok($$select set_holiday_active('00000000-0000-0000-0000-0000000000aa', '2030-09-02', false)$$, '42501', 'admin only', 'set_holiday_active raises "admin only" for a player');
 
 -- ---------------------------------------------------------------------------
 -- delete_my_account deletes only the caller, and their rows cascade

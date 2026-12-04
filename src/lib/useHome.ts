@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from './auth';
 import { holidayNamesByDate, rosterByRun, type HomeRun } from './homeRuns';
+import { fetchMyCurrentSeasons } from './mySeasons';
+import { allSeasonsPaid, joinSeasonNames } from './seasonSummary';
 import { supabase } from './supabase';
 import { MAX_STACK_AVATARS } from './display';
 import { torontoDate } from './torontoTime';
@@ -25,9 +27,11 @@ export function useHome(today = torontoDate(new Date())) {
     queryFn: async (): Promise<HomeData> => {
       if (!userId) throw new Error('Not signed in.');
 
-      const season = await supabase.from('seasons').select('id, name').eq('is_current', true).maybeSingle();
-      if (season.error) throw season.error;
-      if (!season.data) return { seasonName: null, paid: false, runs: [] };
+      // One current season per group; I may be in two groups, so Home mixes their runs.
+      const seasons = await fetchMyCurrentSeasons();
+      if (seasons.length === 0) return { seasonName: null, paid: false, runs: [] };
+      const seasonIds = seasons.map((s) => s.id);
+      const groupIds = seasons.map((s) => s.group_id);
 
       // run_lock_at is a Postgres function that takes a runs row. PostgREST lets you select it
       // like a column ("computed field"), so the database does the "1 hour before" sum.
@@ -35,16 +39,15 @@ export function useHome(today = torontoDate(new Date())) {
         supabase
           .from('runs')
           .select('id, run_date, start_time, location, run_lock_at')
-          .eq('season_id', season.data.id)
+          .in('season_id', seasonIds)
           .gte('run_date', today)
           .neq('status', 'cancelled')
           .order('run_date'),
         supabase
           .from('season_passes')
-          .select('paid')
-          .eq('season_id', season.data.id)
-          .eq('player_id', userId)
-          .maybeSingle(),
+          .select('season_id, paid')
+          .in('season_id', seasonIds)
+          .eq('player_id', userId),
       ]);
       if (runsRes.error) throw runsRes.error;
       if (passRes.error) throw passRes.error;
@@ -53,10 +56,15 @@ export function useHome(today = torontoDate(new Date())) {
       const dates = runRows.map((r) => r.run_date);
       const ids = runRows.map((r) => r.id);
 
-      // No foreign key between runs and holidays, so fetch the matching holidays separately
-      // and join them by date in JavaScript.
+      // No foreign key between runs and holidays, so fetch the matching holidays (of my groups)
+      // separately and join them by date in JavaScript.
       const [holidaysRes, rosterRes] = await Promise.all([
-        supabase.from('holidays').select('holiday_date, name').eq('active', true).in('holiday_date', dates),
+        supabase
+          .from('holidays')
+          .select('holiday_date, name')
+          .eq('active', true)
+          .in('group_id', groupIds)
+          .in('holiday_date', dates),
         // run_roster = yes RSVPs from players with Plays on, with names (players can't read profiles).
         supabase
           .from('run_roster')
@@ -91,7 +99,11 @@ export function useHome(today = torontoDate(new Date())) {
         };
       });
 
-      return { seasonName: season.data.name, paid: passRes.data?.paid === true, runs };
+      return {
+        seasonName: joinSeasonNames(seasons.map((s) => s.name)),
+        paid: allSeasonsPaid(seasonIds, passRes.data),
+        runs,
+      };
     },
   });
 }

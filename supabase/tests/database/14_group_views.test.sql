@@ -30,9 +30,9 @@ insert into group_members (group_id, player_id, role, plays, stars, position, ac
   ('00000000-0000-0000-0000-0000000005a2', '00000000-0000-0000-0000-0000000005b3', 'player', true, 3, 'attack', true),
   ('00000000-0000-0000-0000-0000000005a1', '00000000-0000-0000-0000-0000000005b5', 'player', true, 3, 'attack', false);
 
-insert into seasons (id, group_id, name, type, default_location, default_start_time) values
-  ('00000000-0000-0000-0000-0000000005c1', '00000000-0000-0000-0000-0000000005a1', 'Season one', 'indoor', 'Field one', '07:00'),
-  ('00000000-0000-0000-0000-0000000005c2', '00000000-0000-0000-0000-0000000005a2', 'Season two', 'indoor', 'Field two', '07:00');
+insert into seasons (id, group_id, name, type, starts_on, ends_on, default_location, default_start_time) values
+  ('00000000-0000-0000-0000-0000000005c1', '00000000-0000-0000-0000-0000000005a1', 'Season one', 'indoor', '2030-01-01', '2030-12-31', 'Field one', '07:00'),
+  ('00000000-0000-0000-0000-0000000005c2', '00000000-0000-0000-0000-0000000005a2', 'Season two', 'indoor', '2030-01-01', '2030-12-31', 'Field two', '07:00');
 
 insert into runs (id, season_id, run_date, start_time, location) values
   ('00000000-0000-0000-0000-0000000005d1', '00000000-0000-0000-0000-0000000005c1', '2031-07-05', '07:00', 'Field one'),

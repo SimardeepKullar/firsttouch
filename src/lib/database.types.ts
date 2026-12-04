@@ -83,17 +83,23 @@ isOneToOne: false
                   ]
                 },"holidays": {
                   Row: {
-                    "active": boolean,"holiday_date": string,"name": string
+                    "active": boolean,"group_id": string,"holiday_date": string,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"holiday_date": string,"name": string
+                    "active"?: boolean,"group_id": string,"holiday_date": string,"name": string
                   }
                   Update: {
-                    "active"?: boolean,"holiday_date"?: string,"name"?: string
+                    "active"?: boolean,"group_id"?: string,"holiday_date"?: string,"name"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "holidays_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"job_errors": {
                   Row: {
@@ -273,14 +279,14 @@ isOneToOne: false
                   ]
                 },"seasons": {
                   Row: {
-                    "default_location": string,"default_start_time": string,"ends_on": string | null,"group_id": string,"id": string,"is_current": boolean,"name": string,"pass_price_cents": number,"starts_on": string | null,"type": Database["public"]['Enums']["season_type"]
+                    "default_location": string,"default_start_time": string,"ends_on": string,"group_id": string,"id": string,"is_current": boolean,"name": string,"pass_price_cents": number,"starts_on": string,"type": Database["public"]['Enums']["season_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "default_location": string,"default_start_time": string,"ends_on"?: string | null,"group_id": string,"id"?: string,"is_current"?: boolean,"name": string,"pass_price_cents"?: number,"starts_on"?: string | null,"type": Database["public"]['Enums']["season_type"]
+                    "default_location": string,"default_start_time": string,"ends_on": string,"group_id": string,"id"?: string,"is_current"?: boolean,"name": string,"pass_price_cents"?: number,"starts_on": string,"type": Database["public"]['Enums']["season_type"]
                   }
                   Update: {
-                    "default_location"?: string,"default_start_time"?: string,"ends_on"?: string | null,"group_id"?: string,"id"?: string,"is_current"?: boolean,"name"?: string,"pass_price_cents"?: number,"starts_on"?: string | null,"type"?: Database["public"]['Enums']["season_type"]
+                    "default_location"?: string,"default_start_time"?: string,"ends_on"?: string,"group_id"?: string,"id"?: string,"is_current"?: boolean,"name"?: string,"pass_price_cents"?: number,"starts_on"?: string,"type"?: Database["public"]['Enums']["season_type"]
                   }
                   Relationships: [
                     {
@@ -373,7 +379,7 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "fill_holidays":
-{ Args: { "y": number }; Returns: undefined
+{ Args: { "group_id": string,"y": number }; Returns: undefined
                            },
 "generate_season_runs":
 { Args: { "season_id": string }; Returns: number
@@ -420,7 +426,7 @@ isOneToOne: false
 { Args: { "r": Omit<Database["public"]['Tables']["runs"]['Row'], Database["public"]['Tables']["runs"]['ComputedFields']> }; Returns: string
                            },
 "set_holiday_active":
-{ Args: { "active": boolean,"holiday_date": string }; Returns: undefined
+{ Args: { "active": boolean,"group_id": string,"holiday_date": string }; Returns: undefined
                            },
 "transfer_admin":
 { Args: { "group_id": string,"to_player_id": string }; Returns: undefined

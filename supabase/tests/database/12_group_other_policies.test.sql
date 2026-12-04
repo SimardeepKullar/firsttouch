@@ -23,7 +23,7 @@ insert into group_members (group_id, player_id, role) values
   ('00000000-0000-0000-0000-0000000003a1', '00000000-0000-0000-0000-0000000003b2', 'player'),
   ('00000000-0000-0000-0000-0000000003a2', '00000000-0000-0000-0000-0000000003b3', 'admin');
 
-insert into holidays (holiday_date, name) values ('2031-05-19', 'Test Victoria Day');
+insert into holidays (group_id, holiday_date, name) values ('00000000-0000-0000-0000-0000000003a1', '2031-05-19', 'Test Victoria Day');
 insert into job_errors (source, detail) values ('t69-test', 'group policy test');
 insert into push_subscriptions (player_id, endpoint, p256dh, auth)
 values ('00000000-0000-0000-0000-0000000003b2', 'https://push.test/p1', 'x', 'y');
@@ -41,11 +41,11 @@ reset role;
 select tests.act_as('00000000-0000-0000-0000-0000000003b5');
 select is((select count(*)::int from groups), 0, 'someone in no group sees no groups');
 
--- The admin of g2: no say over the global holiday list, job errors, or g1's subscriptions
+-- The admin of g2: no say over g1's holidays, job errors, or g1's subscriptions
 reset role;
 select tests.act_as('00000000-0000-0000-0000-0000000003b3');
-select is_empty($$update holidays set active = false where holiday_date = '2031-05-19' returning holiday_date$$, 'a group admin cannot change the global holiday list');
-select throws_ok($$insert into holidays (holiday_date, name) values ('2031-09-01', 'Sneaky day')$$, '42501', null, 'a group admin cannot add a holiday directly');
+select is_empty($$update holidays set active = false where holiday_date = '2031-05-19' returning holiday_date$$, 'a group admin cannot change another group''s holidays');
+select throws_ok($$insert into holidays (group_id, holiday_date, name) values ('00000000-0000-0000-0000-0000000003a2', '2031-09-01', 'Sneaky day')$$, '42501', null, 'a group admin cannot add a holiday directly');
 select is((select count(*)::int from job_errors), 0, 'a group admin cannot read job_errors');
 select is((select count(*)::int from push_subscriptions), 0, 'an admin of g2 cannot read a g1 player''s push subscription');
 

@@ -30,9 +30,9 @@ insert into seasons (id, group_id, name, type, starts_on, ends_on, default_locat
   ('00000000-0000-0000-0000-0000000006c1', '00000000-0000-0000-0000-0000000006a1', 'Season one', 'indoor', '2036-03-01', '2036-03-14', 'Field one', '07:00'),
   ('00000000-0000-0000-0000-0000000006c2', '00000000-0000-0000-0000-0000000006a2', 'Season two', 'indoor', '2036-04-01', '2036-04-14', 'Field two', '07:00');
 
-insert into holidays (holiday_date, name, active) values
-  ('2036-03-03', 'Test Monday one', false),
-  ('2036-04-07', 'Test Monday two', false);
+insert into holidays (group_id, holiday_date, name, active) values
+  ('00000000-0000-0000-0000-0000000006a1', '2036-03-03', 'Test Monday one', false),
+  ('00000000-0000-0000-0000-0000000006a2', '2036-04-07', 'Test Monday two', false);
 
 -- generate_season_runs: only an admin of the season's group (or a Dev)
 select tests.act_as('00000000-0000-0000-0000-0000000006b1');
@@ -56,20 +56,20 @@ select is(generate_season_runs('00000000-0000-0000-0000-0000000006c2'), 4, 'a De
 -- set_holiday_active: the run changes stay inside the caller's own groups
 reset role;
 select tests.act_as('00000000-0000-0000-0000-0000000006b1');
-select lives_ok($$select set_holiday_active('2036-04-07', true)$$, 'an admin of g1 switches a holiday on');
-select is((select count(*)::int from runs where run_date = '2036-04-07'), 0, 'it adds no run to a g2 season');
+select throws_ok($$select set_holiday_active('00000000-0000-0000-0000-0000000006a2', '2036-04-07', true)$$, '42501', 'admin only', 'an admin of g1 cannot switch on a g2 holiday');
+select is((select count(*)::int from runs where run_date = '2036-04-07'), 0, 'so no run is added to a g2 season');
 
 reset role;
 select tests.act_as('00000000-0000-0000-0000-0000000006b2');
-select lives_ok($$select set_holiday_active('2036-04-07', true)$$, 'an admin of g2 switches the holiday on');
+select lives_ok($$select set_holiday_active('00000000-0000-0000-0000-0000000006a2', '2036-04-07', true)$$, 'an admin of g2 switches the holiday on');
 select is((select count(*)::int from runs where run_date = '2036-04-07'), 1, 'it adds the run to their own season');
 
 reset role;
 select tests.act_as('00000000-0000-0000-0000-0000000006b1');
-select lives_ok($$select set_holiday_active('2036-04-07', false)$$, 'an admin of g1 switches the holiday off');
-select is((select count(*)::int from runs where run_date = '2036-04-07'), 1, 'it deletes no run from a g2 season');
+select throws_ok($$select set_holiday_active('00000000-0000-0000-0000-0000000006a2', '2036-04-07', false)$$, '42501', 'admin only', 'an admin of g1 cannot switch a g2 holiday off');
+select is((select count(*)::int from runs where run_date = '2036-04-07'), 1, 'so no run is deleted from a g2 season');
 
-select lives_ok($$select set_holiday_active('2036-03-03', true)$$, 'an admin switches on a holiday inside their own season');
+select lives_ok($$select set_holiday_active('00000000-0000-0000-0000-0000000006a1', '2036-03-03', true)$$, 'an admin switches on a holiday inside their own season');
 select is((select count(*)::int from runs where run_date = '2036-03-03'), 1, 'and that run is added');
 
 select * from finish();
